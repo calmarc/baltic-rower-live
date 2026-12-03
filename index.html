@@ -278,7 +278,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "2026-12-03 · UUID-Fix";
+const BUILD       = "2026-12-03 · Pace/Distanz-Fix";
 
 let connecting = false;   // läuft gerade ein (Neu-)Aufbau?
 
@@ -402,12 +402,6 @@ function parseBike(dv){
   return m;
 }
 
-/* Pace ist bei manchen Konsolen 0.01 s/500 m, bei anderen 1 s/500 m. */
-function paceToSplit(raw){
-  if (!raw || raw <= 0) return 0;
-  return raw > 1000 ? raw / 100 : raw;
-}
-
 /* ============ Metriken anwenden ============ */
 const ema = (old, val, a) => old ? old * (1-a) + val * a : val;
 
@@ -429,33 +423,33 @@ function applyMetrics(m){
     S.elapsed = (t - S.t0) / 1000;
   }
 
-  // Geschwindigkeit
+  // Geschwindigkeit: Rower Data hat kein Speed-Feld → aus Pace ableiten
   if (m.speed != null) S.speed = m.speed > 0 ? ema(S.speed, m.speed, 0.35) : 0;
+  else if (m.paceRaw != null && m.paceRaw > 0) S.speed = ema(S.speed, 1800 / m.paceRaw, 0.35);
 
-  // Schlagfrequenz
-  if (m.spm != null && isFinite(m.spm)){
+  // Schlagfrequenz: die Konsole sendet zwischen den Zügen auch 0 → nur positive Werte übernehmen
+  if (m.spm != null && isFinite(m.spm) && m.spm > 0.25){
     S.spm = ema(S.spm, clamp(m.spm, 0, 90), 0.45);
-    if (m.spm > 0.75) S.lastStrokeAt = t;
+    S.lastStrokeAt = t;
   }
   if (S.lastStrokeAt && t - S.lastStrokeAt > 3000) S.spm = 0;
   if (m.strokes != null) S.strokes = Math.max(S.strokes, m.strokes);
 
-  // Split / Pace
+  // Split / Pace: die Konsole liefert Sekunden pro 500 m direkt
   if (m.paceRaw != null){
-    if (m.paceRaw === 0 || m.paceRaw === 0xffff) S.split = 0;
-    else {
-      const sp = paceToSplit(m.paceRaw);
-      if (sp > 0) S.split = ema(S.split, clamp(sp, 60, 900), 0.35);
+    if (m.paceRaw === 0 || m.paceRaw === 0xffff){
+      S.split = 0; S.speed = 0;
+    } else {
+      S.split = ema(S.split, clamp(m.paceRaw, 60, 900), 0.35);
     }
   } else if (S.speed > 0.05){
     S.split = ema(S.split, 1800 / S.speed, 0.18);
   }
-  if (m.speed === 0 && m.paceRaw == null) S.split = 0;
 
-  // Distanz: ICONSOLE+ liefert ein unzuverlässiges Feld → aus Speed integrieren
-  if (m.distance != null && !S.iconsole){
-    if (m.distance < S.distance - 500) {           // Konsole wurde zurückgesetzt
-      S.distance = m.distance; S.t0 = t;
+  // Distanz: das FTMS-Distanzfeld dieser Konsole ist gültig
+  if (m.distance != null){
+    if (S.distance > 0 && m.distance < S.distance - 50){
+      S.distance = m.distance;                     // neues Programm / Reset
     } else {
       S.distance = Math.max(S.distance, m.distance);
     }
@@ -467,9 +461,6 @@ function applyMetrics(m){
   if (m.hr != null && m.hr > 0) S.hr = m.hr;
   if (m.kcal != null) S.kcal = m.kcal;
   if (m.res != null) S.res = m.res;
-
-  // Stillstand
-  if (S.spm < 0.75){ S.split = 0; S.speed = 0; }
 }
 
 /* ============ Rendering ============ */
@@ -1092,7 +1083,7 @@ if (new URLSearchParams(location.search).has("demo")){
 }
 
 // für Konsole/Debugging
-window.__rower = { S, samples, parseRower, parseBike, parseFrame, matches16 };
+window.__rower = { S, samples, parseRower, parseBike, parseFrame, matches16, applyMetrics };
 })();
 </script>
 </body>

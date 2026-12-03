@@ -9,21 +9,44 @@ Läuft im Browser auf Android (Chrome) über Bluetooth LE — keine App, kein Ap
 
 ## Was es anzeigt
 
-| Feld | Quelle |
+| Feld | Quelle (FTMS Rower Data) |
 |---|---|
-| **Split /500 m** | FTMS *Instantaneous Pace*, sonst aus Speed berechnet |
-| **Schlagfrequenz (spm)** | FTMS *Stroke Rate* (bzw. Cadence) |
-| **Zeit, Distanz, Schläge** | FTMS |
-| **Leistung (W)**, **Puls**, **Kalorien**, **Widerstand** | FTMS, falls die Konsole sie sendet |
+| **Split /500 m** | Instantaneous Pace, direkt in Sekunden |
+| **Schlagfrequenz (spm)** | Stroke Rate (Rohwert ÷ 2) |
+| **Zeit** | Elapsed Time (Sekunden) |
+| **Distanz** | Total Distance (Meter) |
+| **Schläge** | Stroke Count |
+| **Leistung (W)**, **Kalorien**, **Widerstand** | Instantaneous Power / Expended Energy / Resistance Level |
+| **Puls** | Heart Rate — nur, wenn ein Brustgurt gekoppelt ist |
 | Split-/spm-Verlauf | aus den Live-Werten mitgeschnitten (letzte 3 min) |
 
 Technik: **Web Bluetooth** + Standard **FTMS** (`0x1826`), Characteristic **Rower Data `0x2AD1`**
 (fallback: *Indoor Bike Data* `0x2AD2`). Zusätzlich ist das Hersteller-Protokoll im Service
 `0xFFF0` (iConsole+) als Diagnose-Werkzeug eingebaut.
 
-Deine Konsole (`ICONSOLE+0211`) stellt im FTMS nur `2ACC`, `2AD1`, `2AD3`, `2AD4`, `2AD5`
-und `2AD6` bereit — **keinen** Control Point (`2AD9`). Deshalb wird nichts gesteuert; die
-Anzeige hört nur passiv zu. Ein Programm an der Konsole starten genügt.
+Die Konsole (`ICONSOLE+0211`) liefert einen vollständigen FTMS-Rower-Datenstrom inklusive
+Control Point (`2AD9`). Die App fordert beim Verbinden automatisch *Request Control* +
+*Start/Resume* an. Ein Programm an der Konsole starten genügt aber auch.
+
+### Frame-Format (verifiziert an echten Daten)
+
+Ein `2AD1`-Frame ist 27 Bytes lang, Flags `FE 0B` (= `0x0BFE`). Beispiel:
+
+```
+fe 0b 2c 10 00 00 45 00 00 d5 00 00 00 25 00 00 00 01 00 05 00 00 00 00 00 56 00
+      │  └──┬─┘       └──┬─┘    └──┬─┘    └──┬─┘ └──┬─┘    │  └──┬─┘
+      │     │            │         │         │      │      │     └ elapsed = 86 s
+      │     │            │         │         │      │      └ HR = 0
+      │     │            │         │         │      └ total kcal = 5
+      │     │            │         │         └ resistance = 1
+      │     │            │         └ power = 37 W
+      │     │            └ pace = 213 s/500 m  (= 2:08 … 3:33, je nach Tempo)
+      │     └ distance = 69 m
+      └ stroke rate = 0x2c/2 = 22 spm, danach Stroke Count = 16
+```
+
+Gegenprobe: Pace 196 s/500 m → 2,55 m/s → `2,8 · v³ ≈ 47 W`, exakt der gemessene
+Power-Wert. Pace, Power und Distanz passen also zusammen.
 
 ## Starten
 
@@ -83,9 +106,9 @@ Typische Fälle:
 | Gerät erscheint nicht | Konsole an? Bluetooth an? Standort-Berechtigung für Chrome? „alle Geräte anzeigen“ |
 | Verbindung schlägt fehl | nRF Connect o. ä. **vollständig trennen/schliessen** — die Konsole erlaubt nur **eine** Verbindung gleichzeitig |
 | Verbindung bricht nach 1–2 s ab | Bluetooth am Natel einmal **aus- und wieder einschalten**, dann erneut verbinden. Nach einem abgebrochenen Versuch liefert Android sonst kurzzeitig eine leere Service-Liste aus dem Cache. |
-| „Kein FTMS-Service gefunden“ | Prüfe in der Diagnose die Zeile **Build**. Bei `2026-12-03 · UUID-Fix` ist der 16-Bit-UUID-Bug behoben (vorher wurden `0x1826` usw. als Dezimalzahl verglichen). |
+| „Kein FTMS-Service gefunden“ | Prüfe in der Diagnose die Zeile **Build**. Bei `2026-12-03 · Pace/Distanz-Fix` ist der 16-Bit-UUID-Bug behoben (vorher wurden `0x1826` usw. als Dezimalzahl verglichen). |
 | verbunden, aber alles `--` | Konsole sendet nur `0xFFF0` → Abschnitt *Hersteller-Protokoll* → **Notify abonnieren** |
-| Split fehlt, Rest da | Konsole liefert kein Pace-Feld; wird aus Distanz/Speed geschätzt |
+| Split fehlt, Rest da | Pace ist 0 (Stillstand). Sobald du ziehst, kommt der Wert. |
 | Werte frieren ein | Konsole sendet nur während eines Programms → an der Konsole ein Programm starten bzw. losrudern |
 | Log wird gebraucht | Diagnose → **Log kopieren** |
 
