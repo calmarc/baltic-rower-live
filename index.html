@@ -285,7 +285,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "2026-12-04 · Widerstand-Startsequenz";
+const BUILD       = "2026-12-04 · Widerstand ohne Programmwechsel";
 
 let connecting = false;   // läuft gerade ein (Neu-)Aufbau?
 
@@ -965,8 +965,6 @@ function cleanup(){
 const VENDOR_HELLO = new Uint8Array([0xf0,0xa0,0x00,0x00,0x90]);
 const VENDOR_PING = new Uint8Array([0xf0,0xa0,0x01,0x01,0x92]);
 const VENDOR_MAX  = new Uint8Array([0xf0,0xa1,0x01,0x01,0x93]);
-const VENDOR_MODE = new Uint8Array([0xf0,0xa3,0x01,0x01,0x01,0x96]);
-const VENDOR_PARAMS = new Uint8Array([0xf0,0xa4,0x01,0x01,0x01,0x01,0x01,0x01,0x01,0x01,0x01,0x01,0x01,0x01,0xa0]);
 const VENDOR_START = new Uint8Array([0xf0,0xa5,0x01,0x01,0x02,0x99]);
 const VENDOR_READ = new Uint8Array([0xf0,0xa2,0x01,0x01,0x94]);
 let vendorWriteFails = 0;
@@ -1092,9 +1090,8 @@ function vendorStart(){
   }
 
   // Die Konsole liefert ihre Telemetrie (b2) erst, wenn der Hersteller-
-  // Workout-Zustand gestartet ist. Sequenz wie bei den iConsole-Apps:
-  // Hello → Ping → Max-Level → Modus → Parameter → Start → Abfrage.
-  // Kein a6 (das würde die eingestellte Stufe verändern!).
+  // Workout-Zustand gestartet ist. Deshalb nur wecken und Start/Resume senden –
+  // bewusst KEIN a3/a4 (Programm/Parameter) und kein a6 (Stufe ändern).
   setTimeout(async () => {
     if (!S.vendor) return;
     await vendorWrite(VENDOR_HELLO);       await sleep(300);
@@ -1102,13 +1099,8 @@ function vendorStart(){
     await vendorWrite(VENDOR_PING);        await sleep(300);
     if (!S.vendor) return;
     await vendorWrite(VENDOR_MAX);         await sleep(300);
-    if (S.vendor && S.vendor.lastRes == null){
-      await vendorWrite(VENDOR_MODE);      await sleep(300);
-      if (!S.vendor) return;
-      await vendorWrite(VENDOR_PARAMS);    await sleep(300);
-      if (!S.vendor) return;
-      await vendorWrite(VENDOR_START);     await sleep(300);
-    }
+    if (!S.vendor) return;
+    await vendorWrite(VENDOR_START);       await sleep(300);
     if (!S.vendor) return;
     await vendorWrite(VENDOR_READ);
     S.vendor.timer = setInterval(() => {
