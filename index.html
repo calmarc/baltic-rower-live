@@ -285,7 +285,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "2026-12-04 · Widerstand-Sonde";
+const BUILD       = "2026-12-04 · Widerstand-Startsequenz";
 
 let connecting = false;   // läuft gerade ein (Neu-)Aufbau?
 
@@ -965,6 +965,9 @@ function cleanup(){
 const VENDOR_HELLO = new Uint8Array([0xf0,0xa0,0x00,0x00,0x90]);
 const VENDOR_PING = new Uint8Array([0xf0,0xa0,0x01,0x01,0x92]);
 const VENDOR_MAX  = new Uint8Array([0xf0,0xa1,0x01,0x01,0x93]);
+const VENDOR_MODE = new Uint8Array([0xf0,0xa3,0x01,0x01,0x01,0x96]);
+const VENDOR_PARAMS = new Uint8Array([0xf0,0xa4,0x01,0x01,0x01,0x01,0x01,0x01,0x01,0x01,0x01,0x01,0x01,0x01,0xa0]);
+const VENDOR_START = new Uint8Array([0xf0,0xa5,0x01,0x01,0x02,0x99]);
 const VENDOR_READ = new Uint8Array([0xf0,0xa2,0x01,0x01,0x94]);
 let vendorWriteFails = 0;
 
@@ -1008,6 +1011,8 @@ function onVendor(ev){
   if (t - S.vendor.lastLog > 1200){
     S.vendor.lastLog = t;
     logLine(`Vendor ← ${hex(u8)}`);
+    if (u8.length >= 6 && u8[0] === 0xf0 && u8[1] === 0xb7)
+      logLine(`Vendor b7: client=${u8[2]} meter=${u8[3]} param=${u8[4]}`);
   }
 
   // aneinanderhängen und nach dem Telemetrie-Kopf f0 b2 suchen
@@ -1086,29 +1091,38 @@ function vendorStart(){
       .catch(e => logLine(`Vendor notify ${c.uuid.slice(4,8)} fehlgeschlagen: ${e.message || e}`));
   }
 
-  // Kurz wecken (Hello + Ping + Max-Level), dann den Datensatz anfordern.
-  // Die Stufe wird nur beim Einschalten der Konsole gesetzt und ändert sich
-  // während der Fahrt nicht, darum reicht ein einmaliges Lesen.
-  (async () => {
-    await vendorWrite(VENDOR_HELLO);
-    await sleep(200);
-    await vendorWrite(VENDOR_PING);
-    await sleep(200);
-    await vendorWrite(VENDOR_MAX);
-    await sleep(200);
-    await vendorWrite(VENDOR_READ);
-  })();
-  S.vendor.timer = setInterval(() => {
+  // Die Konsole liefert ihre Telemetrie (b2) erst, wenn der Hersteller-
+  // Workout-Zustand gestartet ist. Sequenz wie bei den iConsole-Apps:
+  // Hello → Ping → Max-Level → Modus → Parameter → Start → Abfrage.
+  // Kein a6 (das würde die eingestellte Stufe verändern!).
+  setTimeout(async () => {
     if (!S.vendor) return;
-    if (S.vendor.lastRes != null || ++S.vendor.tries > 20){
-      clearInterval(S.vendor.timer);
-      S.vendor.timer = 0;
-      if (S.vendor.lastRes == null)
-        logLine("Widerstandsstufe nicht im Hersteller-Frame gefunden.");
-      return;
+    await vendorWrite(VENDOR_HELLO);       await sleep(300);
+    if (!S.vendor) return;
+    await vendorWrite(VENDOR_PING);        await sleep(300);
+    if (!S.vendor) return;
+    await vendorWrite(VENDOR_MAX);         await sleep(300);
+    if (S.vendor && S.vendor.lastRes == null){
+      await vendorWrite(VENDOR_MODE);      await sleep(300);
+      if (!S.vendor) return;
+      await vendorWrite(VENDOR_PARAMS);    await sleep(300);
+      if (!S.vendor) return;
+      await vendorWrite(VENDOR_START);     await sleep(300);
     }
-    vendorWrite(VENDOR_READ);
-  }, 1000);
+    if (!S.vendor) return;
+    await vendorWrite(VENDOR_READ);
+    S.vendor.timer = setInterval(() => {
+      if (!S.vendor) return;
+      if (S.vendor.lastRes != null || ++S.vendor.tries > 20){
+        clearInterval(S.vendor.timer);
+        S.vendor.timer = 0;
+        if (S.vendor.lastRes == null)
+          logLine("Widerstandsstufe nicht im Hersteller-Frame gefunden.");
+        return;
+      }
+      vendorWrite(VENDOR_READ);
+    }, 1000);
+  }, 1500);
 }
 
 function vendorStop(){
