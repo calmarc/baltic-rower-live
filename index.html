@@ -57,6 +57,11 @@
   .stat .lbl{font-size:clamp(9px,1.5vh,13px);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:600}
   .stat .val{font-size:clamp(18px,5.2vh,44px);font-weight:650;line-height:1;letter-spacing:-.01em;white-space:nowrap}
   .top .right{align-items:flex-end;text-align:right}
+  /* Widerstandsstufe: immer sichtbar, bewusst hervorgehoben */
+  .stat.res{align-items:center;padding:.1em .75em .25em;border-radius:12px;
+    background:#161022;border:1px solid #3b2a55}
+  .stat.res .lbl{color:#b6a1e0}
+  .stat.res .val{color:#c4b5fd;font-weight:750;font-size:clamp(22px,6.4vh,48px)}
 
   .dot{display:inline-block;width:.6em;height:.6em;border-radius:50%;background:var(--bad);
     vertical-align:middle;margin-right:.45em;box-shadow:0 0 0 0 rgba(52,211,153,.5)}
@@ -82,7 +87,7 @@
   .hero.dim .big,.hero.dim .frac{color:var(--dim);opacity:.5}
 
   /* Kachelreihe */
-  .tiles{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(6px,1.4vmin,14px)}
+  .tiles{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,1.4vmin,14px)}
   .tile{background:var(--panel);border:1px solid var(--line-soft);border-radius:clamp(8px,1.2vmin,12px);
     padding:clamp(5px,1.1vmin,12px) clamp(7px,1.4vmin,14px);display:flex;flex-direction:column;gap:.15vh;min-width:0}
   .tile .lbl{font-size:clamp(8px,1.3vh,11px);letter-spacing:.13em;text-transform:uppercase;color:var(--dim);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -158,8 +163,7 @@
 
   @media (max-height:360px){
     .chartWrap{height:clamp(40px,14vh,70px)}
-    .tiles .tile:nth-child(5){display:none}
-    .tiles{grid-template-columns:repeat(4,1fr)}
+    .stat.res{padding:.05em .6em .15em}
   }
 </style>
 </head>
@@ -174,6 +178,10 @@
     <div class="stat" style="align-items:center">
       <span class="lbl">Distanz</span>
       <span class="val" id="vDist">0 m</span>
+    </div>
+    <div class="stat res">
+      <span class="lbl">Widerstand</span>
+      <span class="val" id="vRes">--</span>
     </div>
     <div class="stat right">
       <span class="lbl">Status</span>
@@ -200,7 +208,6 @@
     <div class="tile" id="tHr"><span class="lbl">Puls</span><span class="val" id="vHr">--<small>bpm</small></span></div>
     <div class="tile"><span class="lbl">Schläge</span><span class="val" id="vStrokes">0</span></div>
     <div class="tile"><span class="lbl">Kalorien</span><span class="val" id="vKcal">--<small>kcal</small></span></div>
-    <div class="tile"><span class="lbl">Widerstand</span><span class="val" id="vRes">--</span></div>
   </div>
 
   <div class="chartWrap">
@@ -278,7 +285,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "2026-12-03 · Pace/Distanz-Fix";
+const BUILD       = "2026-12-03 · Widerstand oben";
 
 let connecting = false;   // läuft gerade ein (Neu-)Aufbau?
 
