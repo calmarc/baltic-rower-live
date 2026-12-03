@@ -40,7 +40,7 @@ fe 0b 2c 10 00 00 45 00 00 d5 00 00 00 25 00 00 00 01 00 05 00 00 00 00 00 56 00
       │     │            │         │         │      └ total kcal = 5
       │     │            │         │         └ resistance = 1
       │     │            │         └ power = 37 W
-      │     │            └ pace = 213 s/500 m  (= 2:08 … 3:33, je nach Tempo)
+      │     │            └ pace = 213 s/500 m  (= 3:33)
       │     └ distance = 69 m
       └ stroke rate = 0x2c/2 = 22 spm, danach Stroke Count = 16
 ```
