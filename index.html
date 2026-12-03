@@ -255,6 +255,7 @@
       <div class="row">
         <button class="btn" id="actFull">Vollbild</button>
         <button class="btn" id="actReconnect">Neu verbinden</button>
+        <button class="btn" id="actCopy">Log kopieren</button>
         <button class="btn danger" id="actDisconnect">Trennen</button>
       </div>
     </section>
@@ -277,6 +278,9 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
+const BUILD       = "2026-12-03 · UUID-Fix";
+
+let connecting = false;   // läuft gerade ein (Neu-)Aufbau?
 
 const $ = s => document.querySelector(s);
 const now = () => performance.now();
@@ -313,6 +317,7 @@ const fmtSplit = s => {
 };
 const hex = u8 => [...u8].map(b => b.toString(16).padStart(2,"0")).join(" ");
 const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function toast(msg){
   const t = $("#toast");
@@ -603,7 +608,7 @@ function uuid16(u){ return (u || "").toLowerCase().replace(/-/g,""); }
 
 function matches16(obj, n){
   const u = uuid16(obj.uuid);
-  const s = String(n).padStart(4,"0");
+  const s = Number(n).toString(16).padStart(4,"0").slice(-4);   // 0x1826 → "1826"
   return u === s || u === "0000" + s + "00001000800000805f9b34fb";
 }
 
@@ -616,6 +621,8 @@ async function connect(opts = {}){
     err.style.display = "block";
     return;
   }
+
+  if (connecting){ toast("Verbindung läuft bereits …"); return; }
 
   const filters = opts.any ? null : [
     { services: [FTMS] },
@@ -637,6 +644,7 @@ async function connect(opts = {}){
 
   const btn = $("#connect");
   const label = btn.textContent;
+  connecting = true;
   btn.disabled = true;
   btn.textContent = "Verbinde …";
   try {
@@ -648,21 +656,31 @@ async function connect(opts = {}){
     err.style.display = "block";
     S.connected = false;
     render();
+    $("#gate").classList.remove("hide");
+    $("#live").classList.remove("on");
   } finally {
+    connecting = false;
     btn.disabled = false;
     btn.textContent = label;
   }
 }
 
 async function attach(device){
-  cleanup();
+  // Alte Verbindung lösen, ohne dass deren "disconnected"-Event den Neuaufbau stört
+  if (S.device){
+    releaseDevice();
+    await sleep(200);              // dem Android-Stack Zeit zum Trennen geben
+  }
+
+  resetSession();
 
   S.device = device;
-  S.iconsole = /^ICONSOLE/i.test(device.name || "");
+  S.iconsole = /^(ICONSOLE|i-?console)/i.test(device.name || "");
+  device.removeEventListener("gattserverdisconnected", onDisconnected);
   device.addEventListener("gattserverdisconnected", onDisconnected);
 
   logLine(`Verbinde mit ${device.name || device.id}`);
-  const server = await device.gatt.connect();
+  const server = await connectGatt(device);
   S.server = server;
   S.connected = true;
 
@@ -670,29 +688,40 @@ async function attach(device){
   $("#live").classList.add("on");
   render();
 
-  // Alle erlaubten Services auflisten
+  // FTMS suchen (mit Wiederholung, weil Android nach einer abgebrochenen
+  // Verbindung manchmal eine leere Service-Liste aus dem Cache liefert)
+  const ftms = await findFTMS(server);
+
+  if (!S.device || !S.device.gatt.connected){
+    throw new Error("Die Konsole hat die Verbindung während des Aufbaus getrennt.");
+  }
+
+  // Zusätzlich alle erlaubten Services für die Diagnose auflisten
   let services = [];
   try { services = await server.getPrimaryServices(); }
   catch(e){ logLine("Services nicht lesbar: " + (e.message || e)); }
   const lines = [];
-  let ftms = null;
-
   for (const svc of services){
     lines.push(`Service ${svc.uuid}`);
-    if (matches16(svc, FTMS)) ftms = svc;
     let chars = [];
-    try { chars = await svc.getCharacteristics(); } catch(e){ lines.push(`   (keine Characteristics: ${e.message})`); continue; }
+    try { chars = await svc.getCharacteristics(); }
+    catch(e){ lines.push(`   (keine Characteristics: ${e.message})`); continue; }
     for (const c of chars){
       const p = ["read","write","writeWithoutResponse","notify","indicate"].filter(k => c.properties[k]);
       lines.push(`   ${c.uuid}  [${p.join(", ") || "—"}]`);
       if (matches16(svc, VENDOR)) S.vendorChars.push(c);
     }
   }
+  if (!lines.length){
+    lines.push(services.length ? "(keine Characteristics lesbar)" : "(keine Services sichtbar)");
+  }
   $("#diagChars").textContent = lines.join("\n");
 
   $("#diagInfo").innerHTML =
     `<b>${device.name || "unbenannt"}</b><br>` +
-    `ID: ${device.id}<br>FTMS: ${ftms ? "vorhanden" : "fehlt"}`;
+    `ID: ${device.id}<br>` +
+    `FTMS: ${ftms ? "vorhanden" : "fehlt"}<br>` +
+    `Build: ${BUILD}`;
 
   if (!ftms){
     logLine("Kein FTMS-Service gefunden.");
@@ -702,9 +731,16 @@ async function attach(device){
   }
 
   // Characteristics des FTMS
-  let dataFound = false;
-  const chars = await ftms.getCharacteristics();
+  let chars = [];
+  try { chars = await ftms.getCharacteristics(); }
+  catch(e){ logLine("FTMS-Characteristics nicht lesbar: " + (e.message || e)); }
 
+  // Fallback: Rower Data direkt holen
+  if (!chars.length){
+    try { chars = [await ftms.getCharacteristic(CHAR_ROWER)]; } catch(e){}
+  }
+
+  let dataFound = false;
   for (const c of chars){
     if (matches16(c, CHAR_FEAT)){
       try { S.feat = await c.readValue(); logLine(`Feature: ${hex(new Uint8Array(S.feat.buffer))}`); } catch(e){}
@@ -726,21 +762,74 @@ async function attach(device){
     }
   }
 
+  $("#diagInfo").innerHTML += `<br>Steuerpunkt (0x2ad9): ${S.cp ? "vorhanden" : "fehlt"}`;
+
   if (!dataFound){
     logLine("FTMS vorhanden, aber weder Rower- noch Bike-Data.");
     toast("Keine Rower-Daten — Diagnose öffnen");
     openSheet();
+  } else {
+    // Falls die Konsole erst während eines Programms sendet
+    setTimeout(() => {
+      if (S.connected && now() - S.lastFrame > 4500){
+        logLine("Noch keine Rower-Daten — an der Konsole ein Programm starten bzw. losrudern.");
+      }
+    }, 5000);
   }
 
   // Pulsgurt am selben Gerät? (selten)
   try {
-    const hr = await S.server.getPrimaryService(HR_SERVICE);
+    const hr = await server.getPrimaryService(HR_SERVICE);
     const hrc = await hr.getCharacteristic(HR_CHAR);
     await subscribe(hrc);
   } catch(e){}
 
-  // Steuerung anfordern (nicht zwingend, aber viele Konsolen senden erst dann)
+  // Steuerung anfordern (nur wenn die Konsole einen Control Point hat)
   setTimeout(requestControl, 400);
+}
+
+async function connectGatt(device){
+  if (device.gatt.connected){
+    try { device.gatt.disconnect(); } catch(e){}
+    await sleep(250);
+  }
+  let lastErr = null;
+  for (let attempt = 1; attempt <= 3; attempt++){
+    try {
+      logLine(`GATT verbinden (Versuch ${attempt}/3) …`);
+      const server = await device.gatt.connect();
+      await sleep(250);                         // kurz warten, ob die Verbindung hält
+      if (device.gatt.connected) return server;
+      logLine("Verbindung wurde direkt nach dem Aufbau wieder getrennt.");
+    } catch (e){
+      lastErr = e;
+      logLine(`GATT-Fehler (Versuch ${attempt}/3): ${e.message || e}`);
+    }
+    await sleep(700);
+  }
+  throw lastErr || new Error("Die Konsole hat die Verbindung sofort wieder getrennt.");
+}
+
+async function findFTMS(server){
+  for (let i = 0; i < 3; i++){
+    try { return await server.getPrimaryService(FTMS); }
+    catch(e){ logLine(`FTMS nicht abrufbar (Versuch ${i+1}/3): ${e.message || e}`); }
+
+    try {
+      const all = await server.getPrimaryServices();
+      const f = all.find(s => matches16(s, FTMS));
+      if (f) return f;
+      logLine(all.length
+        ? `${all.length} Services sichtbar, aber kein FTMS`
+        : "Service-Liste ist leer (Android-GATT-Cache?)");
+    } catch(e){
+      logLine("Services nicht lesbar: " + (e.message || e));
+    }
+
+    if (!S.device || !S.device.gatt.connected) return null;
+    await sleep(500);
+  }
+  return null;
 }
 
 async function subscribe(char, handler){
@@ -756,8 +845,18 @@ async function subscribe(char, handler){
     }
   };
   char.addEventListener("characteristicvaluechanged", fn);
-  await char.startNotifications();
-  logLine(`Notify an ${char.uuid.slice(4,8)} aktiv`);
+  for (let i = 0; i < 3; i++){
+    try {
+      await char.startNotifications();
+      logLine(`Notify an ${char.uuid.slice(4,8)} aktiv`);
+      return true;
+    } catch(e){
+      logLine(`Notify ${char.uuid.slice(4,8)} fehlgeschlagen (Versuch ${i+1}/3): ${e.message || e}`);
+      if (!S.device || !S.device.gatt.connected) return false;
+      await sleep(400);
+    }
+  }
+  return false;
 }
 
 function parseFrame(char, dv){
@@ -797,7 +896,9 @@ async function requestControl(){
   setTimeout(() => cpWrite([0x07]), 250); // Start or Resume
 }
 
-function onDisconnected(){
+function onDisconnected(ev){
+  if (ev && ev.target && ev.target !== S.device) return;   // alte Verbindung
+  if (connecting){ logLine("Alte Verbindung getrennt (ignoriert)"); return; }
   logLine("Verbindung getrennt");
   S.connected = false;
   S.cp = null;
@@ -809,17 +910,42 @@ function onDisconnected(){
   toast("Verbindung getrennt");
 }
 
-function cleanup(){
+function releaseDevice(){
+  const d = S.device;
+  if (!d) return;
+  // Listener zuerst entfernen, damit das Trennen keinen Neuaufbau stört
+  try { d.removeEventListener("gattserverdisconnected", onDisconnected); } catch(e){}
+  try { if (d.gatt && d.gatt.connected) d.gatt.disconnect(); } catch(e){}
+}
+
+function resetSession(){
+  S.cp = null;
+  S.feat = null;
   S.vendorChars = [];
+  S.server = null;
   S.t0 = 0;
   S.useConsoleClock = false;
   S.lastFrame = 0;
   S.prevFrame = 0;
   S.lastStrokeAt = 0;
+  S.lastSample = 0;
+  S.elapsed = 0;
+  S.distance = 0;
+  S.speed = 0;
+  S.split = 0;
+  S.spm = 0;
+  S.strokes = 0;
+  S.watts = null;
+  S.hr = null;
+  S.kcal = null;
+  S.res = null;
+  S.frames = 0;
   samples.length = 0;
-  if (S.device && S.device.gatt && S.device.gatt.connected){
-    try { S.device.gatt.disconnect(); } catch(e){}
-  }
+}
+
+function cleanup(){
+  releaseDevice();
+  resetSession();
 }
 
 /* ============ Hersteller-Protokoll (0xFFF0) ============ */
@@ -884,6 +1010,21 @@ $("#vendorPing").addEventListener("click", vendorPing);
 $("#vendorSub").addEventListener("click", vendorSubscribe);
 $("#actFull").addEventListener("click", goFullscreen);
 $("#actReconnect").addEventListener("click", () => { closeSheet(); connect(); });
+$("#actCopy").addEventListener("click", async () => {
+  const text = rawLog.join("\n") || "—";
+  try {
+    await navigator.clipboard.writeText(text);
+    toast("Log kopiert");
+  } catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); toast("Log kopiert"); }
+    catch(e2){ toast("Kopieren nicht möglich — bitte markieren"); }
+    ta.remove();
+  }
+});
 $("#actDisconnect").addEventListener("click", () => { closeSheet(); cleanup(); onDisconnected(); });
 
 function goFullscreen(){
@@ -951,7 +1092,7 @@ if (new URLSearchParams(location.search).has("demo")){
 }
 
 // für Konsole/Debugging
-window.__rower = { S, samples, parseRower, parseBike };
+window.__rower = { S, samples, parseRower, parseBike, parseFrame, matches16 };
 })();
 </script>
 </body>
