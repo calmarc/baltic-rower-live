@@ -285,7 +285,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "2026-12-04 · Widerstand-Diagnose";
+const BUILD       = "2026-12-04 · Widerstand-Sonde";
 
 let connecting = false;   // läuft gerade ein (Neu-)Aufbau?
 
@@ -1055,6 +1055,11 @@ function vendorStart(){
   for (const c of chars){
     const p = ["read","write","writeWithoutResponse","notify","indicate"].filter(k => c.properties[k]);
     logLine(`Vendor-Char ${c.uuid} [${p.join(", ") || "—"}]`);
+    if (c.properties.read){
+      c.readValue()
+        .then(v => logLine(`Vendor read ${c.uuid.slice(4,8)} ${hex(new Uint8Array(v.buffer, v.byteOffset, v.byteLength))}`))
+        .catch(e => logLine(`Vendor read ${c.uuid.slice(4,8)} fehlgeschlagen: ${e.message || e}`));
+    }
   }
   // Bevorzugt FFF2 als Kommando-Kanal, sonst irgendein schreibbarer Characteristic
   const writable = chars.filter(c => c.properties.write || c.properties.writeWithoutResponse);
