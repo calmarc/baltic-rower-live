@@ -250,7 +250,7 @@
     </section>
     <section>
       <h3>Hersteller-Protokoll · Service 0xFFF0</h3>
-      <div class="kv" style="margin-bottom:8px">Falls FTMS keine Daten liefert: Ping an die Konsole senden und Antworten beobachten.</div>
+      <div class="kv" style="margin-bottom:8px">Die Widerstandsstufe wird automatisch aus den Hersteller-Telegrammen gelesen (FTMS meldet hier nur 1). Ping/Notify dienen nur zur Kontrolle.</div>
       <div class="row">
         <button class="btn primary" id="vendorPing">Ping senden</button>
         <button class="btn" id="vendorSub">Notify abonnieren</button>
@@ -285,7 +285,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "2026-12-03 · Widerstand oben";
+const BUILD       = "2026-12-04 · Widerstand aus Hersteller-Frame";
 
 let connecting = false;   // läuft gerade ein (Neu-)Aufbau?
 
@@ -298,7 +298,8 @@ const S = {
   cp:null, feat:null, vendorChars:[],
   t0:0, useConsoleClock:false,
   elapsed:0, distance:0, speed:0, split:0, spm:0, strokes:0,
-  watts:null, hr:null, kcal:null, res:null,
+  watts:null, hr:null, kcal:null, res:null, resVendor:false,
+  vendor:null,
   lastFrame:0, lastSample:0, lastLog:0,
   frames:0, source:"",
 };
@@ -467,7 +468,9 @@ function applyMetrics(m){
   if (m.watts != null) S.watts = m.watts;
   if (m.hr != null && m.hr > 0) S.hr = m.hr;
   if (m.kcal != null) S.kcal = m.kcal;
-  if (m.res != null) S.res = m.res;
+  // FTMS meldet bei dieser Konsole offenbar nur einen Standardwert (1).
+  // Sobald der Hersteller-Frame eine Stufe liefert, hat dieser Vorrang.
+  if (m.res != null && !S.resVendor) S.res = m.res;
 }
 
 /* ============ Rendering ============ */
@@ -782,6 +785,9 @@ async function attach(device){
     await subscribe(hrc);
   } catch(e){}
 
+  // Widerstandsstufe aus dem Hersteller-Protokoll lesen (FTMS liefert hier nur 1)
+  vendorStart();
+
   // Steuerung anfordern (nur wenn die Konsole einen Control Point hat)
   setTimeout(requestControl, 400);
 }
@@ -898,6 +904,7 @@ function onDisconnected(ev){
   if (ev && ev.target && ev.target !== S.device) return;   // alte Verbindung
   if (connecting){ logLine("Alte Verbindung getrennt (ignoriert)"); return; }
   logLine("Verbindung getrennt");
+  vendorStop();
   S.connected = false;
   S.cp = null;
   render();
@@ -917,6 +924,8 @@ function releaseDevice(){
 }
 
 function resetSession(){
+  vendorStop();
+  S.resVendor = false;
   S.cp = null;
   S.feat = null;
   S.vendorChars = [];
@@ -947,10 +956,134 @@ function cleanup(){
 }
 
 /* ============ Hersteller-Protokoll (0xFFF0) ============ */
+/*
+ * Die FTMS-"Resistance Level"-Angabe dieser Konsole bleibt konstant bei 1.
+ * Die tatsächlich am Gerät eingestellte Stufe steckt im Hersteller-Telegramm
+ *   f0 b2 ...   (21 Byte, Stufe = Byte[18] - 1)
+ * Das Telegramm wird mit einem Lese-Request (f0 a2 01 01 94) angefordert.
+ */
+const VENDOR_PING = new Uint8Array([0xf0,0xa0,0x01,0x01,0x92]);
+const VENDOR_READ = new Uint8Array([0xf0,0xa2,0x01,0x01,0x94]);
+
 function vendorChars(){
   if (S.vendorChars.length) return S.vendorChars;
   toast("Kein 0xFFF0-Dienst gefunden");
   return [];
+}
+
+async function vendorWrite(pkt){
+  const w = S.vendor && S.vendor.w;
+  if (!w) return false;
+  try {
+    if (w.properties.writeWithoutResponse && w.writeValueWithoutResponse)
+      await w.writeValueWithoutResponse(pkt);
+    else
+      await w.writeValue(pkt);
+    return true;
+  } catch(e){
+    logLine("Vendor write fehlgeschlagen: " + (e.message || e));
+    return false;
+  }
+}
+
+const vendorBufs = new WeakMap();   // pro Characteristic, BLE kann 21-Byte-Frames aufteilen
+
+function onVendor(ev){
+  const dv = ev.target.value;
+  const u8 = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+  const t = now();
+  if (!S.vendor) return;
+  if (t - S.vendor.lastLog > 1200){
+    S.vendor.lastLog = t;
+    logLine(`Vendor ← ${hex(u8)}`);
+  }
+
+  // aneinanderhängen und nach dem Telemetrie-Kopf f0 b2 suchen
+  let vendorBuf = vendorBufs.get(ev.target) || new Uint8Array(0);
+  const merged = new Uint8Array(vendorBuf.length + u8.length);
+  merged.set(vendorBuf, 0);
+  merged.set(u8, vendorBuf.length);
+  vendorBuf = merged;
+
+  for (;;){
+    let start = -1;
+    for (let i = 0; i + 1 < vendorBuf.length; i++){
+      if (vendorBuf[i] === 0xf0 && vendorBuf[i+1] === 0xb2){ start = i; break; }
+    }
+    if (start < 0){
+      // höchstens ein einzelnes f0 als möglicher Anfang behalten
+      if (vendorBuf.length && vendorBuf[vendorBuf.length-1] === 0xf0)
+        vendorBuf = vendorBuf.slice(vendorBuf.length-1);
+      else
+        vendorBuf = new Uint8Array(0);
+      break;
+    }
+    if (start > 0) vendorBuf = vendorBuf.slice(start);
+    if (vendorBuf.length < 21) break;             // auf Rest warten
+
+    // Telemetrie: f0 b2, 21 Byte, Stufe steht in Byte 18 (1-basiert kodiert)
+    const lvl = vendorBuf[18] - 1;
+    if (lvl >= 1 && lvl <= 32){
+      if (S.vendor.lastRes !== lvl){
+        S.vendor.lastRes = lvl;
+        logLine(`Widerstandsstufe aus Hersteller-Frame: ${lvl}`);
+      }
+      S.res = lvl;
+      S.resVendor = true;
+    }
+    vendorBuf = vendorBuf.slice(21);
+  }
+  if (vendorBuf.length > 200) vendorBuf = vendorBuf.slice(-40);
+  vendorBufs.set(ev.target, vendorBuf);
+}
+
+function vendorStart(){
+  const chars = vendorChars();
+  if (!chars.length) return;
+  const w = chars.find(c => c.properties.write || c.properties.writeWithoutResponse);
+  const notes = chars.filter(c => c.properties.notify || c.properties.indicate);
+  if (!w){
+    logLine("Vendor: kein schreibbarer Characteristic gefunden");
+    return;
+  }
+  if (!notes.length){
+    logLine("Vendor: kein Notify-Characteristic gefunden");
+    return;
+  }
+
+  vendorStop();
+  S.vendor = { w, lastLog:0, lastRes:null, timer:0, tries:0 };
+
+  for (const c of notes){
+    c.removeEventListener("characteristicvaluechanged", onVendor);
+    c.addEventListener("characteristicvaluechanged", onVendor);
+    c.startNotifications()
+      .then(() => logLine(`Vendor notify ${c.uuid.slice(4,8)} aktiv`))
+      .catch(e => logLine(`Vendor notify ${c.uuid.slice(4,8)} fehlgeschlagen: ${e.message || e}`));
+  }
+
+  // Kurz wecken, dann den Datensatz anfordern. Die Stufe wird nur beim
+  // Einschalten der Konsole gesetzt und ändert sich während der Fahrt nicht,
+  // darum reicht ein einmaliges Lesen (max. ~20 Versuche).
+  vendorWrite(VENDOR_PING);
+  setTimeout(() => vendorWrite(VENDOR_READ), 300);
+  S.vendor.timer = setInterval(() => {
+    if (!S.vendor) return;
+    if (S.vendor.lastRes != null || ++S.vendor.tries > 20){
+      clearInterval(S.vendor.timer);
+      S.vendor.timer = 0;
+      if (S.vendor.lastRes == null)
+        logLine("Widerstandsstufe nicht im Hersteller-Frame gefunden.");
+      return;
+    }
+    vendorWrite(VENDOR_READ);
+  }, 1000);
+}
+
+function vendorStop(){
+  if (!S.vendor) return;
+  if (S.vendor.timer) clearInterval(S.vendor.timer);
+  S.vendor = null;
 }
 
 async function vendorPing(){
@@ -976,22 +1109,9 @@ async function vendorPing(){
 async function vendorSubscribe(){
   const chars = vendorChars();
   const out = $("#vendorOut");
-  const notes = chars.filter(c => c.properties.notify || c.properties.indicate);
-  if (!notes.length){ out.textContent = "Keine notify-Characteristics in 0xFFF0."; return; }
-  for (const c of notes){
-    try {
-      c.addEventListener("characteristicvaluechanged", ev => {
-        const u8 = new Uint8Array(ev.target.value.buffer);
-        const line = `${c.uuid.slice(4,8)}  ${hex(u8)}`;
-        out.textContent = line + "\n" + (out.textContent || "");
-        logLine("Vendor ← " + line);
-      });
-      await c.startNotifications();
-      out.textContent = "abonniert: " + c.uuid + "\n" + (out.textContent || "");
-    } catch(e){
-      out.textContent = `Fehler bei ${c.uuid}: ${e.message}\n` + (out.textContent || "");
-    }
-  }
+  if (!chars.length) return;
+  vendorStart();
+  out.textContent = "Hersteller-Telegramme abonniert; Widerstand wird automatisch gelesen.";
 }
 
 /* ============ UI ============ */

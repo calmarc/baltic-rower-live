@@ -16,7 +16,8 @@ Läuft im Browser auf Android (Chrome) über Bluetooth LE — keine App, kein Ap
 | **Zeit** | Elapsed Time (Sekunden) |
 | **Distanz** | Total Distance (Meter) |
 | **Schläge** | Stroke Count |
-| **Leistung (W)**, **Kalorien**, **Widerstand** | Instantaneous Power / Expended Energy / Resistance Level |
+| **Leistung (W)**, **Kalorien** | Instantaneous Power / Expended Energy |
+| **Widerstandsstufe** | Hersteller-Telegramm `f0 b2` (FTMS meldet hier nur konstant 1) |
 | **Puls** | Heart Rate — nur, wenn ein Brustgurt gekoppelt ist |
 | Split-/spm-Verlauf | aus den Live-Werten mitgeschnitten (letzte 3 min) |
 
@@ -106,7 +107,7 @@ Typische Fälle:
 | Gerät erscheint nicht | Konsole an? Bluetooth an? Standort-Berechtigung für Chrome? „alle Geräte anzeigen“ |
 | Verbindung schlägt fehl | nRF Connect o. ä. **vollständig trennen/schliessen** — die Konsole erlaubt nur **eine** Verbindung gleichzeitig |
 | Verbindung bricht nach 1–2 s ab | Bluetooth am Natel einmal **aus- und wieder einschalten**, dann erneut verbinden. Nach einem abgebrochenen Versuch liefert Android sonst kurzzeitig eine leere Service-Liste aus dem Cache. |
-| „Kein FTMS-Service gefunden“ | Prüfe in der Diagnose die Zeile **Build**. Bei `2026-12-03 · Widerstand oben` ist der 16-Bit-UUID-Bug behoben (vorher wurden `0x1826` usw. als Dezimalzahl verglichen). |
+| „Kein FTMS-Service gefunden“ | Prüfe in der Diagnose die Zeile **Build**. Ab `2026-12-04 · Widerstand aus Hersteller-Frame` ist der 16-Bit-UUID-Bug behoben (vorher wurden `0x1826` usw. als Dezimalzahl verglichen). |
 | verbunden, aber alles `--` | Konsole sendet nur `0xFFF0` → Abschnitt *Hersteller-Protokoll* → **Notify abonnieren** |
 | Split fehlt, Rest da | Pace ist 0 (Stillstand). Sobald du ziehst, kommt der Wert. |
 | Werte frieren ein | Konsole sendet nur während eines Programms → an der Konsole ein Programm starten bzw. losrudern |
@@ -124,8 +125,9 @@ Response: f0  b0..b6  01 01  [data…]
 ```
 
 `f0 a0 01 01 92` = Ping. Antwort `b2` enthält Zeit, Speed, RPM, Distanz, kcal,
-Puls, **Watt** und Widerstandsstufe. Die Diagnose hat einen Ping-Button und ein
-Notify-Abo, um die Characteristics der eigenen Konsole zu ermitteln.
+Puls, **Watt** und Widerstandsstufe. Die App liest die Stufe automatisch aus dem
+`f0 b2`-Telegramm (Byte 18 minus 1), weil das FTMS-Feld dieser Konsole konstant
+`1` liefert. Die Diagnose hat zusätzlich Ping-Button und Notify-Abo.
 
 ## Dateien
 
