@@ -285,7 +285,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "2026-12-04 · Widerstand aus Hersteller-Frame";
+const BUILD       = "2026-12-04 · Widerstand-Diagnose";
 
 let connecting = false;   // läuft gerade ein (Neu-)Aufbau?
 
@@ -962,8 +962,11 @@ function cleanup(){
  *   f0 b2 ...   (21 Byte, Stufe = Byte[18] - 1)
  * Das Telegramm wird mit einem Lese-Request (f0 a2 01 01 94) angefordert.
  */
+const VENDOR_HELLO = new Uint8Array([0xf0,0xa0,0x00,0x00,0x90]);
 const VENDOR_PING = new Uint8Array([0xf0,0xa0,0x01,0x01,0x92]);
+const VENDOR_MAX  = new Uint8Array([0xf0,0xa1,0x01,0x01,0x93]);
 const VENDOR_READ = new Uint8Array([0xf0,0xa2,0x01,0x01,0x94]);
+let vendorWriteFails = 0;
 
 function vendorChars(){
   if (S.vendorChars.length) return S.vendorChars;
@@ -974,16 +977,25 @@ function vendorChars(){
 async function vendorWrite(pkt){
   const w = S.vendor && S.vendor.w;
   if (!w) return false;
-  try {
-    if (w.properties.writeWithoutResponse && w.writeValueWithoutResponse)
-      await w.writeValueWithoutResponse(pkt);
-    else
-      await w.writeValue(pkt);
-    return true;
-  } catch(e){
-    logLine("Vendor write fehlgeschlagen: " + (e.message || e));
-    return false;
+
+  // Je nach Characteristic ist Schreiben mit oder ohne Response erlaubt.
+  // Beides der Reihe nach versuchen – Android lehnt sonst gelegentlich ab.
+  const attempts = [];
+  if (w.properties.write)
+    attempts.push(() => w.writeValueWithResponse(pkt));
+  if (w.properties.writeWithoutResponse)
+    attempts.push(() => w.writeValueWithoutResponse(pkt));
+  if (!attempts.length)
+    attempts.push(() => w.writeValue(pkt));
+
+  let lastErr = null;
+  for (const write of attempts){
+    try { await write(); return true; }
+    catch(e){ lastErr = e; }
   }
+  if (vendorWriteFails++ < 3)
+    logLine(`Vendor write ${w.uuid.slice(4,8)} fehlgeschlagen: ${lastErr && (lastErr.message || lastErr)}`);
+  return false;
 }
 
 const vendorBufs = new WeakMap();   // pro Characteristic, BLE kann 21-Byte-Frames aufteilen
@@ -1019,9 +1031,9 @@ function onVendor(ev){
       break;
     }
     if (start > 0) vendorBuf = vendorBuf.slice(start);
-    if (vendorBuf.length < 21) break;             // auf Rest warten
+    if (vendorBuf.length < 20) break;             // auf Rest warten
 
-    // Telemetrie: f0 b2, 21 Byte, Stufe steht in Byte 18 (1-basiert kodiert)
+    // Telemetrie: f0 b2, Stufe steht in Byte 18 (1-basiert kodiert)
     const lvl = vendorBuf[18] - 1;
     if (lvl >= 1 && lvl <= 32){
       if (S.vendor.lastRes !== lvl){
@@ -1031,7 +1043,7 @@ function onVendor(ev){
       S.res = lvl;
       S.resVendor = true;
     }
-    vendorBuf = vendorBuf.slice(21);
+    vendorBuf = vendorBuf.slice(vendorBuf.length >= 21 ? 21 : 20);
   }
   if (vendorBuf.length > 200) vendorBuf = vendorBuf.slice(-40);
   vendorBufs.set(ev.target, vendorBuf);
@@ -1040,7 +1052,13 @@ function onVendor(ev){
 function vendorStart(){
   const chars = vendorChars();
   if (!chars.length) return;
-  const w = chars.find(c => c.properties.write || c.properties.writeWithoutResponse);
+  for (const c of chars){
+    const p = ["read","write","writeWithoutResponse","notify","indicate"].filter(k => c.properties[k]);
+    logLine(`Vendor-Char ${c.uuid} [${p.join(", ") || "—"}]`);
+  }
+  // Bevorzugt FFF2 als Kommando-Kanal, sonst irgendein schreibbarer Characteristic
+  const writable = chars.filter(c => c.properties.write || c.properties.writeWithoutResponse);
+  const w = writable.find(c => /fff2/i.test(c.uuid)) || writable[0];
   const notes = chars.filter(c => c.properties.notify || c.properties.indicate);
   if (!w){
     logLine("Vendor: kein schreibbarer Characteristic gefunden");
@@ -1053,6 +1071,7 @@ function vendorStart(){
 
   vendorStop();
   S.vendor = { w, lastLog:0, lastRes:null, timer:0, tries:0 };
+  vendorWriteFails = 0;
 
   for (const c of notes){
     c.removeEventListener("characteristicvaluechanged", onVendor);
@@ -1062,11 +1081,18 @@ function vendorStart(){
       .catch(e => logLine(`Vendor notify ${c.uuid.slice(4,8)} fehlgeschlagen: ${e.message || e}`));
   }
 
-  // Kurz wecken, dann den Datensatz anfordern. Die Stufe wird nur beim
-  // Einschalten der Konsole gesetzt und ändert sich während der Fahrt nicht,
-  // darum reicht ein einmaliges Lesen (max. ~20 Versuche).
-  vendorWrite(VENDOR_PING);
-  setTimeout(() => vendorWrite(VENDOR_READ), 300);
+  // Kurz wecken (Hello + Ping + Max-Level), dann den Datensatz anfordern.
+  // Die Stufe wird nur beim Einschalten der Konsole gesetzt und ändert sich
+  // während der Fahrt nicht, darum reicht ein einmaliges Lesen.
+  (async () => {
+    await vendorWrite(VENDOR_HELLO);
+    await sleep(200);
+    await vendorWrite(VENDOR_PING);
+    await sleep(200);
+    await vendorWrite(VENDOR_MAX);
+    await sleep(200);
+    await vendorWrite(VENDOR_READ);
+  })();
   S.vendor.timer = setInterval(() => {
     if (!S.vendor) return;
     if (S.vendor.lastRes != null || ++S.vendor.tries > 20){
@@ -1090,20 +1116,16 @@ async function vendorPing(){
   const chars = vendorChars();
   const out = $("#vendorOut");
   if (!chars.length) return;
-  const w = chars.find(c => c.properties.write || c.properties.writeWithoutResponse);
-  if (!w){ out.textContent = "Kein schreibbarer Characteristic in 0xFFF0."; return; }
-  // iConsole+ Ping: f0 a0 01 01 92
-  const pkt = new Uint8Array([0xf0,0xa0,0x01,0x01,0x92]);
-  try {
-    if (w.properties.writeWithoutResponse && w.writeValueWithoutResponse)
-      await w.writeValueWithoutResponse(pkt);
-    else
-      await w.writeValue(pkt);
-    out.textContent = "Ping gesendet an " + w.uuid + "\n" + hex(pkt);
-    logLine("Vendor ping → " + hex(pkt));
-  } catch(e){
-    out.textContent = "Fehler: " + (e.message || e);
+  if (!S.vendor){
+    const writable = chars.filter(c => c.properties.write || c.properties.writeWithoutResponse);
+    const w = writable.find(c => /fff2/i.test(c.uuid)) || writable[0];
+    if (!w){ out.textContent = "Kein schreibbarer Characteristic in 0xFFF0."; return; }
+    S.vendor = { w, lastLog:0, lastRes:null, timer:0, tries:0 };
   }
+  const ok = await vendorWrite(VENDOR_PING);
+  out.textContent = (ok ? "Ping gesendet an " : "Ping fehlgeschlagen an ") +
+    S.vendor.w.uuid + "\n" + hex(VENDOR_PING);
+  logLine("Vendor ping → " + hex(VENDOR_PING) + (ok ? "" : " (fehlgeschlagen)"));
 }
 
 async function vendorSubscribe(){
