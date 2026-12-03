@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#070b10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Baltic Rower — Live</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{
+    --bg:#070b10;
+    --panel:#0d151e;
+    --line:#1a2836;
+    --line-soft:#131e29;
+    --fg:#e9f2fb;
+    --muted:#7c90a4;
+    --dim:#4b5f73;
+    --split:#5eead4;
+    --spm:#fbbf24;
+    --watt:#f472b6;
+    --hr:#fb7185;
+    --ok:#34d399;
+    --warn:#fbbf24;
+    --bad:#f87171;
+    --r:14px;
+    --pad:clamp(8px, 2vmin, 20px);
+    font-synthesis:none;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Inter,sans-serif;
+    font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;
+    -webkit-user-select:none;user-select:none;touch-action:manipulation}
+  body{overscroll-behavior:none}
+
+  /* ---------- LIVE ---------- */
+  #live{
+    position:fixed;inset:0;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    grid-template-rows:auto 1fr auto auto;
+    gap:clamp(6px,1.4vmin,14px);
+    padding:var(--pad);
+    padding-top:max(var(--pad), env(safe-area-inset-top));
+    padding-left:max(var(--pad), env(safe-area-inset-left));
+    padding-right:max(var(--pad), env(safe-area-inset-right));
+    padding-bottom:max(var(--pad), env(safe-area-inset-bottom));
+    opacity:0;pointer-events:none;transition:opacity .25s ease;
+  }
+  #live.on{opacity:1;pointer-events:auto}
+
+  .top{grid-column:1/-1;display:flex;align-items:flex-start;justify-content:space-between;gap:2vw}
+  .stat{display:flex;flex-direction:column;gap:.2vh;min-width:0}
+  .stat .lbl{font-size:clamp(9px,1.5vh,13px);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:600}
+  .stat .val{font-size:clamp(18px,5.2vh,44px);font-weight:650;line-height:1;letter-spacing:-.01em;white-space:nowrap}
+  .top .right{align-items:flex-end;text-align:right}
+
+  .dot{display:inline-block;width:.6em;height:.6em;border-radius:50%;background:var(--bad);
+    vertical-align:middle;margin-right:.45em;box-shadow:0 0 0 0 rgba(52,211,153,.5)}
+  .dot.live{background:var(--ok);animation:pulse 2s infinite}
+  .dot.stale{background:var(--warn);animation:none}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.45)}70%{box-shadow:0 0 0 .55em rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+  .statusTxt{font-size:clamp(9px,1.6vh,13px);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+
+  /* Hero-Kacheln */
+  .hero{position:relative;display:flex;flex-direction:column;justify-content:center;
+    background:linear-gradient(180deg,rgba(255,255,255,.028),rgba(255,255,255,0) 55%);
+    border:1px solid var(--line);border-radius:var(--r);padding:clamp(8px,1.8vmin,18px);
+    min-height:0;overflow:hidden}
+  .hero .cap{font-size:clamp(9px,1.5vh,13px);letter-spacing:.16em;text-transform:uppercase;
+    color:var(--muted);font-weight:650;margin-bottom:.2vh}
+  .hero .num{display:flex;align-items:baseline;gap:.06em;line-height:.86;white-space:nowrap}
+  .hero .big{font-size:clamp(48px,26vh,170px);font-weight:750;letter-spacing:-.035em;line-height:.82}
+  .hero .frac{font-size:clamp(24px,11vh,72px);font-weight:650;opacity:.55;letter-spacing:-.02em}
+  .hero .unit{position:absolute;right:clamp(8px,1.8vmin,18px);bottom:clamp(6px,1.4vmin,14px);
+    font-size:clamp(9px,1.5vh,13px);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:650}
+  #splitHero .big,#splitHero .frac{color:var(--split)}
+  #spmHero .big{color:var(--spm)}
+  .hero.dim .big,.hero.dim .frac{color:var(--dim);opacity:.5}
+
+  /* Kachelreihe */
+  .tiles{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(6px,1.4vmin,14px)}
+  .tile{background:var(--panel);border:1px solid var(--line-soft);border-radius:clamp(8px,1.2vmin,12px);
+    padding:clamp(5px,1.1vmin,12px) clamp(7px,1.4vmin,14px);display:flex;flex-direction:column;gap:.15vh;min-width:0}
+  .tile .lbl{font-size:clamp(8px,1.3vh,11px);letter-spacing:.13em;text-transform:uppercase;color:var(--dim);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile .val{font-size:clamp(16px,4.4vh,34px);font-weight:650;line-height:1.05;white-space:nowrap}
+  .tile .val small{font-size:.55em;font-weight:600;color:var(--muted);margin-left:.15em}
+  #tWatt .val{color:var(--watt)}
+  #tHr .val{color:var(--hr)}
+
+  /* Chart */
+  .chartWrap{grid-column:1/-1;position:relative;height:clamp(48px,17vh,140px);
+    border:1px solid var(--line-soft);border-radius:var(--r);background:var(--panel);overflow:hidden}
+  #chart{width:100%;height:100%;display:block}
+  .legend{position:absolute;top:6px;right:10px;display:flex;gap:12px;
+    font-size:clamp(8px,1.3vh,11px);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-weight:650}
+  .legend i{display:inline-block;width:.7em;height:.7em;border-radius:2px;margin-right:.4em;vertical-align:middle}
+  .chartEmpty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:clamp(9px,1.6vh,13px);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+
+  /* Gear */
+  #gear{position:fixed;bottom:max(6px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right));
+    z-index:30;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);
+    background:rgba(13,21,30,.72);backdrop-filter:blur(8px);color:var(--muted);
+    display:none;align-items:center;justify-content:center;font-size:15px;cursor:pointer;opacity:.5}
+  #live.on ~ #gear{display:flex}
+
+  /* ---------- GATE ---------- */
+  #gate{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:2.2vh;padding:24px;text-align:center;
+    background:radial-gradient(120% 90% at 50% 0%,#0f1a26 0%,#070b10 62%)}
+  #gate.hide{display:none}
+  .brand{font-size:clamp(10px,1.7vh,14px);letter-spacing:.42em;color:var(--dim);font-weight:700;text-transform:uppercase}
+  #gate h1{margin:0;font-size:clamp(30px,7vh,64px);font-weight:750;letter-spacing:-.03em}
+  #gate .sub{margin:0;max-width:34ch;color:var(--muted);font-size:clamp(12px,2.1vh,17px);line-height:1.5}
+  #connect{margin-top:.6vh;appearance:none;border:0;border-radius:999px;
+    padding:clamp(14px,2.6vh,22px) clamp(34px,8vw,64px);
+    font-size:clamp(16px,2.8vh,22px);font-weight:700;letter-spacing:.01em;color:#04110f;cursor:pointer;
+    background:linear-gradient(180deg,#7ff2dc,#34d399);
+    box-shadow:0 10px 40px -8px rgba(52,211,153,.55);transition:transform .12s ease,box-shadow .2s}
+  #connect:active{transform:translateY(1px) scale(.99)}
+  #connect:disabled{opacity:.5;box-shadow:none}
+  .link{appearance:none;border:0;background:none;color:var(--dim);font-size:clamp(11px,1.8vh,14px);
+    font-weight:600;letter-spacing:.04em;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 12px}
+  .hint{color:var(--dim);font-size:clamp(10px,1.7vh,13px);line-height:1.5;max-width:40ch;margin:0}
+  .err{color:#fca5a5;font-size:clamp(11px,1.8vh,14px);max-width:44ch;line-height:1.45;margin:0;display:none}
+
+  /* ---------- SHEET ---------- */
+  #sheet{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;
+    background:rgba(4,8,12,.92);backdrop-filter:blur(14px)}
+  #sheet.on{display:flex}
+  .sheetHead{display:flex;align-items:center;justify-content:space-between;
+    padding:max(12px,env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid var(--line)}
+  .sheetHead b{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .sheetHead button{appearance:none;border:0;background:none;color:var(--fg);font-size:26px;line-height:1;cursor:pointer;padding:4px 8px}
+  .sheetBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px max(28px,env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;gap:18px;touch-action:pan-y}
+  .sheetBody h3{margin:0 0 8px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+  .sheetBody pre{margin:0;padding:10px 12px;background:#0a1118;border:1px solid var(--line-soft);
+    border-radius:10px;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    color:#b9cbdd;white-space:pre-wrap;word-break:break-word;max-height:34vh;overflow:auto;
+    -webkit-user-select:text;user-select:text}
+  .row{display:flex;flex-wrap:wrap;gap:8px}
+  .btn{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);
+    border-radius:9px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer}
+  .btn:active{background:#16222f}
+  .btn.primary{background:#0f2a25;border-color:#1f5a4d;color:#8ff5df}
+  .btn.danger{background:#2a1114;border-color:#5a1f24;color:#fca5a5}
+  .kv{font-size:13px;color:var(--muted);line-height:1.6}
+  .kv b{color:var(--fg);font-weight:600}
+  .toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);
+    background:#13202c;border:1px solid var(--line);color:var(--fg);padding:10px 16px;border-radius:999px;
+    font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:90vw;text-align:center}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (max-height:360px){
+    .chartWrap{height:clamp(40px,14vh,70px)}
+    .tiles .tile:nth-child(5){display:none}
+    .tiles{grid-template-columns:repeat(4,1fr)}
+  }
+</style>
+</head>
+<body>
+
+<div id="live">
+  <div class="top">
+    <div class="stat">
+      <span class="lbl">Zeit</span>
+      <span class="val" id="vTime">0:00</span>
+    </div>
+    <div class="stat" style="align-items:center">
+      <span class="lbl">Distanz</span>
+      <span class="val" id="vDist">0 m</span>
+    </div>
+    <div class="stat right">
+      <span class="lbl">Status</span>
+      <span class="val" style="font-size:clamp(11px,1.9vh,15px);font-weight:600;letter-spacing:.06em">
+        <span class="dot" id="dot"></span><span class="statusTxt" id="vStatus">warte</span>
+      </span>
+    </div>
+  </div>
+
+  <div class="hero dim" id="splitHero">
+    <div class="cap">Split</div>
+    <div class="num"><span class="big" id="vSplit">--</span><span class="frac" id="vSplitFrac"></span></div>
+    <div class="unit">/500 m</div>
+  </div>
+
+  <div class="hero dim" id="spmHero">
+    <div class="cap">Schlagfrequenz</div>
+    <div class="num"><span class="big" id="vSpm">--</span></div>
+    <div class="unit">spm</div>
+  </div>
+
+  <div class="tiles">
+    <div class="tile" id="tWatt"><span class="lbl">Leistung</span><span class="val" id="vWatt">--<small>W</small></span></div>
+    <div class="tile" id="tHr"><span class="lbl">Puls</span><span class="val" id="vHr">--<small>bpm</small></span></div>
+    <div class="tile"><span class="lbl">Schläge</span><span class="val" id="vStrokes">0</span></div>
+    <div class="tile"><span class="lbl">Kalorien</span><span class="val" id="vKcal">--<small>kcal</small></span></div>
+    <div class="tile"><span class="lbl">Widerstand</span><span class="val" id="vRes">--</span></div>
+  </div>
+
+  <div class="chartWrap">
+    <canvas id="chart"></canvas>
+    <div class="legend"><span><i style="background:var(--split)"></i>Split</span><span><i style="background:var(--spm)"></i>spm</span></div>
+    <div class="chartEmpty" id="chartEmpty">noch keine Daten</div>
+  </div>
+</div>
+
+<button id="gear" aria-label="Menü">⚙</button>
+
+<div id="gate">
+  <div class="brand">cardiostrong · Baltic Rower Pro</div>
+  <h1>Live-Anzeige</h1>
+  <p class="sub">Verbinde dein Natel mit der Konsole und sieh Split, Schlagfrequenz und Puls in gross.</p>
+  <button id="connect">Verbinden</button>
+  <p class="err" id="errBox"></p>
+  <p class="hint">Konsole einschalten · Bluetooth an · Gerät „ICONSOLE…“ wählen</p>
+  <div class="row" style="justify-content:center">
+    <button class="link" id="connectAny">alle Geräte anzeigen</button>
+    <button class="link" id="diagBtn">Diagnose</button>
+    <button class="link" id="demoBtn">Vorschau</button>
+  </div>
+</div>
+
+<div id="sheet">
+  <div class="sheetHead"><b>Diagnose</b><button id="sheetClose" aria-label="Schliessen">×</button></div>
+  <div class="sheetBody">
+    <section>
+      <h3>Verbindung</h3>
+      <div class="kv" id="diagInfo">nicht verbunden</div>
+    </section>
+    <section>
+      <h3>Services &amp; Characteristics</h3>
+      <pre id="diagChars">—</pre>
+    </section>
+    <section>
+      <h3>Rohdaten (letzte Frames)</h3>
+      <pre id="diagLog">—</pre>
+    </section>
+    <section>
+      <h3>Hersteller-Protokoll · Service 0xFFF0</h3>
+      <div class="kv" style="margin-bottom:8px">Falls FTMS keine Daten liefert: Ping an die Konsole senden und Antworten beobachten.</div>
+      <div class="row">
+        <button class="btn primary" id="vendorPing">Ping senden</button>
+        <button class="btn" id="vendorSub">Notify abonnieren</button>
+      </div>
+      <pre id="vendorOut" style="margin-top:10px">—</pre>
+    </section>
+    <section>
+      <h3>Aktionen</h3>
+      <div class="row">
+        <button class="btn" id="actFull">Vollbild</button>
+        <button class="btn" id="actReconnect">Neu verbinden</button>
+        <button class="btn danger" id="actDisconnect">Trennen</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+"use strict";
+
+/* ============ Konstanten ============ */
+const FTMS        = 0x1826;
+const CHAR_ROWER  = 0x2ad1;
+const CHAR_BIKE   = 0x2ad2;
+const CHAR_FEAT   = 0x2acc;
+const CHAR_CP     = 0x2ad9;
+const CHAR_STATUS = 0x2ada;
+const VENDOR      = 0xfff0;
+const HR_SERVICE  = 0x180d;
+const HR_CHAR     = 0x2a37;
+
+const $ = s => document.querySelector(s);
+const now = () => performance.now();
+
+/* ============ Zustand ============ */
+const S = {
+  device:null, server:null, connected:false,
+  cp:null, feat:null, vendorChars:[],
+  t0:0, useConsoleClock:false,
+  elapsed:0, distance:0, speed:0, split:0, spm:0, strokes:0,
+  watts:null, hr:null, kcal:null, res:null,
+  lastFrame:0, lastSample:0, lastLog:0,
+  frames:0, source:"",
+};
+const samples = [];       // {t, split, spm}
+const rawLog = [];
+
+/* ============ Helfer ============ */
+const fmtTime = s => {
+  s = Math.max(0, s|0);
+  const h = Math.floor(s/3600), m = Math.floor(s%3600/60), ss = s%60;
+  return h ? `${h}:${String(m).padStart(2,"0")}:${String(ss).padStart(2,"0")}`
+           : `${m}:${String(ss).padStart(2,"0")}`;
+};
+const fmtDist = m => {
+  const v = Math.max(0, Math.round(m));
+  return v.toLocaleString("de-CH").replace(/\u2019/g,"'") + " m";
+};
+const fmtSplit = s => {
+  if (!s || !isFinite(s) || s <= 0) return ["--",""];
+  const whole = Math.floor(s);
+  const d = Math.min(9, Math.floor((s - whole) * 10 + 1e-6));
+  return [`${Math.floor(whole/60)}:${String(whole%60).padStart(2,"0")}`, "."+d];
+};
+const hex = u8 => [...u8].map(b => b.toString(16).padStart(2,"0")).join(" ");
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+
+function toast(msg){
+  const t = $("#toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove("on"), 2600);
+}
+
+function logLine(msg){
+  const d = new Date();
+  const ts = d.toTimeString().slice(0,8) + "." + String(d.getMilliseconds()).padStart(3,"0");
+  rawLog.push(`${ts}  ${msg}`);
+  if (rawLog.length > 240) rawLog.shift();
+  if ($("#sheet").classList.contains("on")) $("#diagLog").textContent = rawLog.join("\n");
+}
+
+/* ============ Parser ============ */
+function need(dv, o, n){ if (o + n > dv.byteLength) throw new Error("Frame zu kurz"); }
+
+/*
+ * Bit-Belegung nach FTMS-Spec / qdomyos-zwift (unterstützt ICONSOLE+ explizit):
+ *   bit0  More Data   (1 = Fortsetzungs-Frame; dann fehlen Stroke Rate/Count)
+ *   bit1  Avg Stroke Rate
+ *   bit2  Total Distance
+ *   bit3  Instantaneous Pace
+ *   bit4  Average Pace
+ *   bit5  Instantaneous Power
+ *   bit6  Average Power
+ *   bit7  Resistance Level
+ *   bit8  Expended Energy  → Total Energy (u16), Energy/h (u16), Energy/min (u8)
+ *   bit9  Heart Rate
+ *   bit10 Metabolic Equivalent
+ *   bit11 Elapsed Time
+ *   bit12 Remaining Time
+ */
+function parseRower(dv){
+  let o = 0;
+  const flags = dv.getUint16(o, true); o += 2;
+  const m = { kind:"rower", flags };
+
+  if (!(flags & 1)) {              // More Data = 0 → Stroke Rate + Stroke Count
+    need(dv,o,1); m.spm = dv.getUint8(o)/2; o += 1;
+    need(dv,o,2); m.strokes = dv.getUint16(o,true); o += 2;
+  }
+  if (flags & (1<<1)) { need(dv,o,1); m.avgSpm = dv.getUint8(o)/2; o += 1; }
+  if (flags & (1<<2)) { need(dv,o,3); m.distance = dv.getUint8(o) | dv.getUint8(o+1)<<8 | dv.getUint8(o+2)<<16; o += 3; }
+  if (flags & (1<<3)) { need(dv,o,2); m.paceRaw = dv.getUint16(o,true); o += 2; }
+  if (flags & (1<<4)) { need(dv,o,2); m.avgPaceRaw = dv.getUint16(o,true); o += 2; }
+  if (flags & (1<<5)) { need(dv,o,2); m.watts = dv.getInt16(o,true); o += 2; }
+  if (flags & (1<<6)) { need(dv,o,2); m.avgWatts = dv.getInt16(o,true); o += 2; }
+  if (flags & (1<<7)) { need(dv,o,2); m.res = dv.getInt16(o,true); o += 2; }
+  if (flags & (1<<8)) { need(dv,o,5); m.kcal = dv.getUint16(o,true); m.kcalH = dv.getUint16(o+2,true); m.kcalMin = dv.getUint8(o+4); o += 5; }
+  if (flags & (1<<9)) { need(dv,o,1); m.hr = dv.getUint8(o); o += 1; }
+  if (flags & (1<<10)){ need(dv,o,1); m.met = dv.getUint8(o)/10; o += 1; }
+  if (flags & (1<<11)){ need(dv,o,2); m.elapsed = dv.getUint16(o,true); o += 2; }
+  if (flags & (1<<12)){ need(dv,o,2); m.remaining = dv.getUint16(o,true); o += 2; }
+
+  return m;
+}
+
+function parseBike(dv){
+  let o = 0;
+  const flags = dv.getUint16(o, true); o += 2;
+  const m = { kind:"bike", flags };
+
+  if (!(flags & 1)) {              // More Data = 0 → Instantaneous Speed zuerst
+    need(dv,o,2); m.speed = dv.getUint16(o,true)/100; o += 2;
+  }
+  if (flags & (1<<1)) { need(dv,o,2); m.avgSpeed = dv.getUint16(o,true)/100; o += 2; }
+  if (flags & (1<<2)) { need(dv,o,2); m.spm = dv.getUint16(o,true)/2; o += 2; }
+  if (flags & (1<<3)) { need(dv,o,2); m.avgSpm = dv.getUint16(o,true)/2; o += 2; }
+  if (flags & (1<<4)) { need(dv,o,3); m.distance = dv.getUint8(o) | dv.getUint8(o+1)<<8 | dv.getUint8(o+2)<<16; o += 3; }
+  if (flags & (1<<5)) { need(dv,o,2); m.res = dv.getInt16(o,true); o += 2; }
+  if (flags & (1<<6)) { need(dv,o,2); m.watts = dv.getInt16(o,true); o += 2; }
+  if (flags & (1<<7)) { need(dv,o,2); m.avgWatts = dv.getInt16(o,true); o += 2; }
+  if (flags & (1<<8)) { need(dv,o,5); m.kcal = dv.getUint16(o,true); m.kcalH = dv.getUint16(o+2,true); m.kcalMin = dv.getUint8(o+4); o += 5; }
+  if (flags & (1<<9)) { need(dv,o,1); m.hr = dv.getUint8(o); o += 1; }
+  if (flags & (1<<10)){ need(dv,o,1); m.met = dv.getUint8(o)/10; o += 1; }
+  if (flags & (1<<11)){ need(dv,o,2); m.elapsed = dv.getUint16(o,true); o += 2; }
+  if (flags & (1<<12)){ need(dv,o,2); m.remaining = dv.getUint16(o,true); o += 2; }
+
+  return m;
+}
+
+/* Pace ist bei manchen Konsolen 0.01 s/500 m, bei anderen 1 s/500 m. */
+function paceToSplit(raw){
+  if (!raw || raw <= 0) return 0;
+  return raw > 1000 ? raw / 100 : raw;
+}
+
+/* ============ Metriken anwenden ============ */
+const ema = (old, val, a) => old ? old * (1-a) + val * a : val;
+
+function applyMetrics(m){
+  const t = now();
+  const dt = S.prevFrame ? (t - S.prevFrame) / 1000 : 0;
+  S.prevFrame = t;
+  S.lastFrame = t;
+  S.frames++;
+
+  if (m.kind === "rower") S.source = "FTMS · Rower Data";
+  else if (m.kind === "bike") S.source = "FTMS · Indoor Bike Data";
+
+  if (m.elapsed != null && m.elapsed > 0){
+    S.useConsoleClock = true;
+    S.elapsed = m.elapsed;
+  } else if (!S.useConsoleClock){
+    if (!S.t0) S.t0 = t;
+    S.elapsed = (t - S.t0) / 1000;
+  }
+
+  // Geschwindigkeit
+  if (m.speed != null) S.speed = m.speed > 0 ? ema(S.speed, m.speed, 0.35) : 0;
+
+  // Schlagfrequenz
+  if (m.spm != null && isFinite(m.spm)){
+    S.spm = ema(S.spm, clamp(m.spm, 0, 90), 0.45);
+    if (m.spm > 0.75) S.lastStrokeAt = t;
+  }
+  if (S.lastStrokeAt && t - S.lastStrokeAt > 3000) S.spm = 0;
+  if (m.strokes != null) S.strokes = Math.max(S.strokes, m.strokes);
+
+  // Split / Pace
+  if (m.paceRaw != null){
+    if (m.paceRaw === 0 || m.paceRaw === 0xffff) S.split = 0;
+    else {
+      const sp = paceToSplit(m.paceRaw);
+      if (sp > 0) S.split = ema(S.split, clamp(sp, 60, 900), 0.35);
+    }
+  } else if (S.speed > 0.05){
+    S.split = ema(S.split, 1800 / S.speed, 0.18);
+  }
+  if (m.speed === 0 && m.paceRaw == null) S.split = 0;
+
+  // Distanz: ICONSOLE+ liefert ein unzuverlässiges Feld → aus Speed integrieren
+  if (m.distance != null && !S.iconsole){
+    if (m.distance < S.distance - 500) {           // Konsole wurde zurückgesetzt
+      S.distance = m.distance; S.t0 = t;
+    } else {
+      S.distance = Math.max(S.distance, m.distance);
+    }
+  } else if (S.speed > 0.05 && dt > 0 && dt < 2){
+    S.distance += S.speed / 3.6 * dt;
+  }
+
+  if (m.watts != null) S.watts = m.watts;
+  if (m.hr != null && m.hr > 0) S.hr = m.hr;
+  if (m.kcal != null) S.kcal = m.kcal;
+  if (m.res != null) S.res = m.res;
+
+  // Stillstand
+  if (S.spm < 0.75){ S.split = 0; S.speed = 0; }
+}
+
+/* ============ Rendering ============ */
+let renderDirty = true;
+const setText = (id, v) => { const el = document.getElementById(id); if (el && el.textContent !== v) el.textContent = v; };
+
+function render(){
+  const t = now();
+  const fresh = S.lastFrame && (t - S.lastFrame) < 3000;
+
+  setText("vTime", fmtTime(S.elapsed));
+  setText("vDist", fmtDist(S.distance));
+
+  const [sp, fr] = fmtSplit(S.split);
+  setText("vSplit", sp);
+  setText("vSplitFrac", fresh ? fr : "");
+  $("#splitHero").classList.toggle("dim", !fresh || !S.split);
+
+  const spm = fresh && S.spm ? String(Math.round(S.spm)) : "--";
+  setText("vSpm", spm);
+  $("#spmHero").classList.toggle("dim", !fresh || !S.spm);
+
+  $("#vWatt").innerHTML = setUnit("vWatt", fresh && S.watts != null ? Math.round(S.watts) : null, "W");
+  $("#vHr").innerHTML   = setUnit("vHr", fresh && S.hr ? Math.round(S.hr) : null, "bpm");
+  setText("vStrokes", String(S.strokes || 0));
+  $("#vKcal").innerHTML = setUnit("vKcal", S.kcal != null ? Math.round(S.kcal) : null, "kcal");
+  setText("vRes", S.res == null ? "--" : String(Number.isInteger(S.res) ? S.res : S.res.toFixed(1)));
+
+  const dot = $("#dot"), st = $("#vStatus");
+  if (!S.connected) { dot.className = "dot"; st.textContent = "getrennt"; }
+  else if (fresh)   { dot.className = "dot live"; st.textContent = "live"; }
+  else              { dot.className = "dot stale"; st.textContent = "warte"; }
+}
+
+function setUnit(id, val, unit){
+  return val == null ? `--<small>${unit}</small>` : `${val}<small>${unit}</small>`;
+}
+
+function sample(){
+  const t = now();
+  if (!S.lastFrame || t - S.lastFrame > 5000) return;
+  if (t - S.lastSample < 900) return;
+  if (!S.split && !S.spm) return;
+  S.lastSample = t;
+  samples.push({ t, split: S.split || null, spm: S.spm || null });
+  if (samples.length > 900) samples.shift();
+}
+
+/* ============ Chart ============ */
+const canvas = $("#chart");
+const ctx = canvas.getContext("2d");
+
+function sizeCanvas(){
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  const r = canvas.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+  if (canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function drawChart(){
+  sizeCanvas();
+  const r = canvas.getBoundingClientRect();
+  const W = r.width, H = r.height;
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+
+  // Raster
+  ctx.strokeStyle = "rgba(255,255,255,.045)";
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 4; i++){
+    const y = Math.round(H * i / 4) + .5;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  const has = samples.filter(s => s.split || s.spm);
+  $("#chartEmpty").style.display = has.length > 1 ? "none" : "flex";
+  if (has.length < 2) return;
+
+  const tEnd = now(), tStart = Math.max(samples[0].t, tEnd - 180000);
+  const x = t => (t - tStart) / (tEnd - tStart) * W;
+
+  const vis = samples.filter(s => s.t >= tStart);
+  if (vis.length < 2) return;
+
+  const splits = vis.map(s => s.split).filter(v => v > 0);
+  const spms   = vis.map(s => s.spm).filter(v => v > 0);
+
+  function line(key, color, lo, hi, fill){
+    const pts = vis.filter(s => s[key]).map(s => ({
+      x: x(s.t), y: H - 6 - (clamp(s[key], lo, hi) - lo) / (hi - lo) * (H - 14),
+    }));
+    if (pts.length < 2) return;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++){
+      const p = pts[i], q = pts[i-1];
+      const mx = (q.x + p.x) / 2;
+      ctx.bezierCurveTo(mx, q.y, mx, p.y, p.x, p.y);
+    }
+    if (fill){
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, color.replace("1)", ".18)"));
+      g.addColorStop(1, color.replace("1)", "0)"));
+      ctx.save();
+      ctx.lineTo(pts[pts.length-1].x, H); ctx.lineTo(pts[0].x, H); ctx.closePath();
+      ctx.fillStyle = g; ctx.fill();
+      ctx.restore();
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++){
+        const p = pts[i], q = pts[i-1];
+        const mx = (q.x + p.x) / 2;
+        ctx.bezierCurveTo(mx, q.y, mx, p.y, p.x, p.y);
+      }
+    }
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = color;
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.stroke();
+  }
+
+  if (spms.length){
+    const lo = 0, hi = Math.max(...spms) * 1.25 + 2;
+    line("spm", "rgba(251,191,36,1)", lo, hi, false);
+  }
+  if (splits.length){
+    const lo = Math.min(...splits) * .92, hi = Math.max(...splits) * 1.06 + 1;
+    line("split", "rgba(94,234,212,1)", lo, hi, true);
+  }
+}
+
+/* ============ Bluetooth ============ */
+function uuid16(u){ return (u || "").toLowerCase().replace(/-/g,""); }
+
+function matches16(obj, n){
+  const u = uuid16(obj.uuid);
+  const s = String(n).padStart(4,"0");
+  return u === s || u === "0000" + s + "00001000800000805f9b34fb";
+}
+
+async function connect(opts = {}){
+  const err = $("#errBox");
+  err.style.display = "none";
+
+  if (!navigator.bluetooth){
+    err.textContent = "Web Bluetooth ist auf diesem Browser nicht verfügbar. Nötig: Chrome für Android, Seite über https (oder localhost).";
+    err.style.display = "block";
+    return;
+  }
+
+  const filters = opts.any ? null : [
+    { services: [FTMS] },
+    { namePrefix: "ICONSOLE" },
+    { namePrefix: "i-CONSOLE" },
+    { namePrefix: "iConsole" },
+  ];
+
+  let device;
+  try {
+    device = await navigator.bluetooth.requestDevice(filters
+      ? { filters, optionalServices: [FTMS, VENDOR, HR_SERVICE] }
+      : { acceptAllDevices: true, optionalServices: [FTMS, VENDOR, HR_SERVICE] });
+  } catch (e){
+    if (e && e.name === "NotFoundError") return;    // Nutzer hat abgebrochen
+    err.textContent = e.message || String(e); err.style.display = "block";
+    return;
+  }
+
+  const btn = $("#connect");
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Verbinde …";
+  try {
+    await attach(device);
+  } catch (e){
+    logLine("Verbindung fehlgeschlagen: " + (e.message || e));
+    err.textContent = "Verbindung fehlgeschlagen: " + (e.message || e) +
+      "  ·  Ist die Konsole noch mit einer anderen App (z. B. nRF Connect) verbunden?";
+    err.style.display = "block";
+    S.connected = false;
+    render();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
+async function attach(device){
+  cleanup();
+
+  S.device = device;
+  S.iconsole = /^ICONSOLE/i.test(device.name || "");
+  device.addEventListener("gattserverdisconnected", onDisconnected);
+
+  logLine(`Verbinde mit ${device.name || device.id}`);
+  const server = await device.gatt.connect();
+  S.server = server;
+  S.connected = true;
+
+  $("#gate").classList.add("hide");
+  $("#live").classList.add("on");
+  render();
+
+  // Alle erlaubten Services auflisten
+  let services = [];
+  try { services = await server.getPrimaryServices(); }
+  catch(e){ logLine("Services nicht lesbar: " + (e.message || e)); }
+  const lines = [];
+  let ftms = null;
+
+  for (const svc of services){
+    lines.push(`Service ${svc.uuid}`);
+    if (matches16(svc, FTMS)) ftms = svc;
+    let chars = [];
+    try { chars = await svc.getCharacteristics(); } catch(e){ lines.push(`   (keine Characteristics: ${e.message})`); continue; }
+    for (const c of chars){
+      const p = ["read","write","writeWithoutResponse","notify","indicate"].filter(k => c.properties[k]);
+      lines.push(`   ${c.uuid}  [${p.join(", ") || "—"}]`);
+      if (matches16(svc, VENDOR)) S.vendorChars.push(c);
+    }
+  }
+  $("#diagChars").textContent = lines.join("\n");
+
+  $("#diagInfo").innerHTML =
+    `<b>${device.name || "unbenannt"}</b><br>` +
+    `ID: ${device.id}<br>FTMS: ${ftms ? "vorhanden" : "fehlt"}`;
+
+  if (!ftms){
+    logLine("Kein FTMS-Service gefunden.");
+    toast("Kein FTMS-Dienst — siehe Diagnose");
+    openSheet();
+    return;
+  }
+
+  // Characteristics des FTMS
+  let dataFound = false;
+  const chars = await ftms.getCharacteristics();
+
+  for (const c of chars){
+    if (matches16(c, CHAR_FEAT)){
+      try { S.feat = await c.readValue(); logLine(`Feature: ${hex(new Uint8Array(S.feat.buffer))}`); } catch(e){}
+    }
+    if (matches16(c, CHAR_ROWER) || matches16(c, CHAR_BIKE)){
+      dataFound = true;
+      await subscribe(c);
+    }
+    if (matches16(c, CHAR_CP)){
+      S.cp = c;
+      try { c.addEventListener("characteristicvaluechanged", onCP); } catch(e){}
+      try { await c.startNotifications(); } catch(e){}
+    }
+    if (matches16(c, CHAR_STATUS)){
+      try {
+        c.addEventListener("characteristicvaluechanged", ev => logLine("Status: " + hex(new Uint8Array(ev.target.value.buffer))));
+        await c.startNotifications();
+      } catch(e){}
+    }
+  }
+
+  if (!dataFound){
+    logLine("FTMS vorhanden, aber weder Rower- noch Bike-Data.");
+    toast("Keine Rower-Daten — Diagnose öffnen");
+    openSheet();
+  }
+
+  // Pulsgurt am selben Gerät? (selten)
+  try {
+    const hr = await S.server.getPrimaryService(HR_SERVICE);
+    const hrc = await hr.getCharacteristic(HR_CHAR);
+    await subscribe(hrc);
+  } catch(e){}
+
+  // Steuerung anfordern (nicht zwingend, aber viele Konsolen senden erst dann)
+  setTimeout(requestControl, 400);
+}
+
+async function subscribe(char, handler){
+  const fn = ev => {
+    const dv = ev.target.value;
+    const u8 = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+    if (now() - S.lastLog > 900){ S.lastLog = now(); logLine(`${char.uuid.slice(4,8)} ${hex(u8)}`); }
+    try {
+      const m = handler ? handler(dv) : parseFrame(char, dv);
+      if (m) applyMetrics(m);
+    } catch (e){
+      logLine(`Parse-Fehler ${char.uuid.slice(4,8)}: ${e.message}  [${hex(u8)}]`);
+    }
+  };
+  char.addEventListener("characteristicvaluechanged", fn);
+  await char.startNotifications();
+  logLine(`Notify an ${char.uuid.slice(4,8)} aktiv`);
+}
+
+function parseFrame(char, dv){
+  if (matches16(char, CHAR_ROWER)) return parseRower(dv);
+  if (matches16(char, CHAR_BIKE))  return parseBike(dv);
+  if (matches16(char, HR_CHAR)){
+    const flags = dv.getUint8(0);
+    const off = (flags & 1) ? 2 : 1;
+    if (dv.byteLength > off) return { kind:"hr", hr: dv.getUint8(off) };
+  }
+  return null;
+}
+
+function onCP(ev){
+  const u8 = new Uint8Array(ev.target.value.buffer);
+  logLine("CP ← " + hex(u8));
+  if (u8[0] === 0x80){
+    const op = u8[1], res = u8[2];
+    if (res === 0x01) logLine(`CP OK (op ${op.toString(16)})`);
+    else logLine(`CP abgelehnt (op ${op.toString(16)}, result ${res})`);
+  }
+}
+
+async function cpWrite(bytes){
+  if (!S.cp) return false;
+  const arr = new Uint8Array(bytes);
+  try { await S.cp.writeValueWithResponse(arr); logLine("CP → " + hex(arr)); return true; }
+  catch(e1){
+    try { await S.cp.writeValue(arr); logLine("CP → " + hex(arr) + " (ohne Response)"); return true; }
+    catch(e2){ logLine("CP Schreiben fehlgeschlagen: " + (e2.message || e2)); return false; }
+  }
+}
+
+async function requestControl(){
+  if (!S.connected || !S.cp) return;
+  await cpWrite([0x00]);                  // Request Control
+  setTimeout(() => cpWrite([0x07]), 250); // Start or Resume
+}
+
+function onDisconnected(){
+  logLine("Verbindung getrennt");
+  S.connected = false;
+  S.cp = null;
+  render();
+  $("#gate").classList.remove("hide");
+  $("#live").classList.remove("on");
+  $("#errBox").textContent = "Verbindung verloren. Tippe auf „Verbinden“.";
+  $("#errBox").style.display = "block";
+  toast("Verbindung getrennt");
+}
+
+function cleanup(){
+  S.vendorChars = [];
+  S.t0 = 0;
+  S.useConsoleClock = false;
+  S.lastFrame = 0;
+  S.prevFrame = 0;
+  S.lastStrokeAt = 0;
+  samples.length = 0;
+  if (S.device && S.device.gatt && S.device.gatt.connected){
+    try { S.device.gatt.disconnect(); } catch(e){}
+  }
+}
+
+/* ============ Hersteller-Protokoll (0xFFF0) ============ */
+function vendorChars(){
+  if (S.vendorChars.length) return S.vendorChars;
+  toast("Kein 0xFFF0-Dienst gefunden");
+  return [];
+}
+
+async function vendorPing(){
+  const chars = vendorChars();
+  const out = $("#vendorOut");
+  if (!chars.length) return;
+  const w = chars.find(c => c.properties.write || c.properties.writeWithoutResponse);
+  if (!w){ out.textContent = "Kein schreibbarer Characteristic in 0xFFF0."; return; }
+  // iConsole+ Ping: f0 a0 01 01 92
+  const pkt = new Uint8Array([0xf0,0xa0,0x01,0x01,0x92]);
+  try {
+    if (w.properties.writeWithoutResponse && w.writeValueWithoutResponse)
+      await w.writeValueWithoutResponse(pkt);
+    else
+      await w.writeValue(pkt);
+    out.textContent = "Ping gesendet an " + w.uuid + "\n" + hex(pkt);
+    logLine("Vendor ping → " + hex(pkt));
+  } catch(e){
+    out.textContent = "Fehler: " + (e.message || e);
+  }
+}
+
+async function vendorSubscribe(){
+  const chars = vendorChars();
+  const out = $("#vendorOut");
+  const notes = chars.filter(c => c.properties.notify || c.properties.indicate);
+  if (!notes.length){ out.textContent = "Keine notify-Characteristics in 0xFFF0."; return; }
+  for (const c of notes){
+    try {
+      c.addEventListener("characteristicvaluechanged", ev => {
+        const u8 = new Uint8Array(ev.target.value.buffer);
+        const line = `${c.uuid.slice(4,8)}  ${hex(u8)}`;
+        out.textContent = line + "\n" + (out.textContent || "");
+        logLine("Vendor ← " + line);
+      });
+      await c.startNotifications();
+      out.textContent = "abonniert: " + c.uuid + "\n" + (out.textContent || "");
+    } catch(e){
+      out.textContent = `Fehler bei ${c.uuid}: ${e.message}\n` + (out.textContent || "");
+    }
+  }
+}
+
+/* ============ UI ============ */
+function openSheet(){ $("#sheet").classList.add("on"); $("#diagLog").textContent = rawLog.join("\n") || "—"; }
+function closeSheet(){ $("#sheet").classList.remove("on"); }
+
+$("#connect").addEventListener("click", () => { goFullscreen(); connect(); });
+$("#connectAny").addEventListener("click", () => { goFullscreen(); connect({ any: true }); });
+$("#diagBtn").addEventListener("click", openSheet);
+$("#demoBtn").addEventListener("click", () => { location.search = "?demo=1"; });
+$("#sheetClose").addEventListener("click", closeSheet);
+$("#gear").addEventListener("click", openSheet);
+$("#vendorPing").addEventListener("click", vendorPing);
+$("#vendorSub").addEventListener("click", vendorSubscribe);
+$("#actFull").addEventListener("click", goFullscreen);
+$("#actReconnect").addEventListener("click", () => { closeSheet(); connect(); });
+$("#actDisconnect").addEventListener("click", () => { closeSheet(); cleanup(); onDisconnected(); });
+
+function goFullscreen(){
+  try {
+    const el = document.documentElement;
+    if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(()=>{});
+    if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(()=>{});
+  } catch(e){}
+}
+
+/* ============ Wake Lock ============ */
+let wakeLock = null;
+async function keepAwake(){
+  if (!("wakeLock" in navigator)) return;
+  try { wakeLock = await navigator.wakeLock.request("screen"); } catch(e){}
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && S.connected) keepAwake();
+});
+keepAwake();
+
+/* ============ Loop ============ */
+sizeCanvas();
+window.addEventListener("resize", sizeCanvas);
+
+let lastDraw = 0;
+function frame(ts){
+  if (ts - lastDraw > 90){          // ~11 fps reichen für grosse Zahlen
+    lastDraw = ts;
+    render();
+    sample();
+    drawChart();
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// Erststart
+render();
+
+/* ============ Demo (Vorschau ohne Gerät) ============ */
+if (new URLSearchParams(location.search).has("demo")){
+  $("#gate").classList.add("hide");
+  $("#live").classList.add("on");
+  S.connected = true;
+  S.t0 = now();
+  S.res = 4;
+  let dist = 0;
+
+  setInterval(() => {
+    const t = now();
+    const e = (t - S.t0) / 1000;
+    S.elapsed = e;
+    S.spm = 24 + 3.5 * Math.sin(e / 6);
+    S.split = 118 + 9 * Math.sin(e / 21) + (Math.random() - .5) * .6;
+    S.speed = 1800 / S.split;
+    S.watts = 155 + 35 * Math.sin(e / 12) + Math.random() * 8;
+    S.hr = 141 + 7 * Math.sin(e / 28);
+    S.kcal = Math.round(e * 0.13);
+    dist += S.speed / 3.6 * 0.25;
+    S.distance = dist;
+    S.strokes = Math.floor(e * S.spm / 60);
+    S.lastFrame = now();
+  }, 250);
+}
+
+// für Konsole/Debugging
+window.__rower = { S, samples, parseRower, parseBike };
+})();
+</script>
+</body>
+</html>
