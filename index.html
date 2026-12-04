@@ -261,6 +261,7 @@
   </div>
   <button id="connect">Verbinden</button>
   <p class="err" id="errBox"></p>
+  <p class="hint" id="autoMsg" style="display:none;color:var(--split)"></p>
   <p class="hint">Konsole einschalten · Bluetooth an · Gerät „ICONSOLE…“ wählen</p>
   <div class="row" style="justify-content:center">
     <button class="link" id="connectAny">alle Geräte anzeigen</button>
@@ -330,7 +331,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "2026-12-04 · Widerstand-Quelle, Ø-Werte, Zielbalken";
+const BUILD       = "2026-12-04 · Auto-Verbinden";
 const GOALS       = [0, 100, 200, 300, 400, 500];   // 0 = aus
 const GOAL_KEY    = "rower.goal.v1";
 
@@ -785,6 +786,10 @@ async function connect(opts = {}){
 
   if (connecting){ toast("Verbindung läuft bereits …"); return; }
 
+  // Manueller Aufbau hat Vorrang vor der automatischen Suche
+  autoOff = false; autoGen++;
+  if (autoAbort){ try { autoAbort.abort(); } catch(e){} }
+
   const filters = opts.any ? null : [
     { services: [FTMS] },
     { namePrefix: "ICONSOLE" },
@@ -803,6 +808,12 @@ async function connect(opts = {}){
     return;
   }
 
+  await attachUI(device);
+}
+
+// Verbindung zu einem Gerät aufbauen inkl. UI-Zustand. auto = ohne Nutzeraktion.
+async function attachUI(device, opts = {}){
+  const err = $("#errBox");
   const btn = $("#connect");
   const label = btn.textContent;
   connecting = true;
@@ -810,19 +821,84 @@ async function connect(opts = {}){
   btn.textContent = "Verbinde …";
   try {
     await attach(device);
+    setAutoMsg("");
+    return true;
   } catch (e){
     logLine("Verbindung fehlgeschlagen: " + (e.message || e));
-    err.textContent = "Verbindung fehlgeschlagen: " + (e.message || e) +
-      "  ·  Ist die Konsole noch mit einer anderen App (z. B. nRF Connect) verbunden?";
-    err.style.display = "block";
+    if (opts.auto){
+      setAutoMsg("Konsole nicht erreichbar – versuche es weiter …");
+    } else {
+      err.textContent = "Verbindung fehlgeschlagen: " + (e.message || e) +
+        "  ·  Ist die Konsole noch mit einer anderen App (z. B. nRF Connect) verbunden?";
+      err.style.display = "block";
+    }
     S.connected = false;
     render();
     $("#gate").classList.remove("hide");
     $("#live").classList.remove("on");
+    return false;
   } finally {
     connecting = false;
     btn.disabled = false;
     btn.textContent = label;
+  }
+}
+
+/* ============ Automatisch verbinden ============ */
+let autoOff = false, autoRun = false, autoGen = 0, autoAbort = null;
+const isConsole = d => /^(ICONSOLE|i-?console)/i.test((d && d.name) || "");
+function setAutoMsg(t){
+  const el = $("#autoMsg");
+  el.textContent = t;
+  el.style.display = t ? "block" : "none";
+}
+
+// Wartet, bis das Gerät funkt (in Reichweite ist), maximal ms Millisekunden.
+function waitAdvert(d, ms){
+  return new Promise(res => {
+    const ac = new AbortController();
+    autoAbort = ac;
+    let t = 0;
+    const done = () => {
+      clearTimeout(t);
+      d.removeEventListener("advertisementreceived", done);
+      try { ac.abort(); } catch(e){}
+      res();
+    };
+    t = setTimeout(done, ms);
+    d.addEventListener("advertisementreceived", done);
+    ac.signal.addEventListener("abort", done);
+    try { d.watchAdvertisements({ signal: ac.signal }).catch(done); } catch(e){ done(); }
+  });
+}
+
+async function autoLoop(){
+  if (autoRun || autoOff || connecting || S.connected || !navigator.bluetooth) return;
+  autoRun = true;
+  const gen = ++autoGen;
+  const alive = () => gen === autoGen && !autoOff && !S.connected && !connecting;
+  try {
+    let delay = 1500;
+    while (alive()){
+      let d = S.device;
+      if (!d && navigator.bluetooth.getDevices){
+        try {
+          const l = await navigator.bluetooth.getDevices();
+          d = l.find(isConsole) || l[0];
+        } catch(e){}
+      }
+      if (!d) return;                         // noch kein Gerät bekannt → einmal manuell verbinden
+      if (!alive()) break;
+      setAutoMsg("Suche Konsole …");
+      if (d.watchAdvertisements) await waitAdvert(d, 15000);
+      if (!alive()) break;
+      if (await attachUI(d, { auto:true })) return;
+      await sleep(delay);
+      delay = Math.min(delay * 1.5, 8000);
+    }
+  } finally {
+    autoRun = false;
+    if (S.connected) setAutoMsg("");
   }
 }
 
@@ -1070,9 +1146,9 @@ function onDisconnected(ev){
   render();
   $("#gate").classList.remove("hide");
   $("#live").classList.remove("on");
-  $("#errBox").textContent = "Verbindung verloren. Tippe auf „Verbinden“.";
-  $("#errBox").style.display = "block";
+  $("#errBox").style.display = "none";
   toast("Verbindung getrennt");
+  setTimeout(autoLoop, 1500);               // automatisch neu verbinden
 }
 
 function releaseDevice(){
@@ -1356,8 +1432,13 @@ $("#resBox").addEventListener("click", () => {
   render();
 });
 
-$("#connect").addEventListener("click", () => { goFullscreen(); connect(); });
-$("#connectAny").addEventListener("click", () => { goFullscreen(); connect({ any: true }); });
+// requestDevice braucht die frische Nutzergeste → zuerst connect(), erst danach Vollbild
+$("#connect").addEventListener("click", () => { connect(); goFullscreen(); });
+$("#connectAny").addEventListener("click", () => { connect({ any: true }); goFullscreen(); });
+// Vollbild nachholen, falls es beim Verbinden nicht ging
+document.addEventListener("pointerdown", () => {
+  if (S.connected && !document.fullscreenElement) goFullscreen();
+}, { passive:true });
 $("#diagBtn").addEventListener("click", openSheet);
 $("#demoBtn").addEventListener("click", () => { location.search = "?demo=1"; });
 $("#sheetClose").addEventListener("click", closeSheet);
@@ -1366,6 +1447,9 @@ $("#vendorPing").addEventListener("click", vendorPing);
 $("#vendorSub").addEventListener("click", vendorSubscribe);
 $("#actFull").addEventListener("click", goFullscreen);
 $("#actReconnect").addEventListener("click", () => { closeSheet(); connect(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") autoLoop();
+});
 $("#actCopy").addEventListener("click", async () => {
   const text = rawLog.join("\n") || "—";
   try {
@@ -1381,7 +1465,11 @@ $("#actCopy").addEventListener("click", async () => {
     ta.remove();
   }
 });
-$("#actDisconnect").addEventListener("click", () => { closeSheet(); cleanup(); onDisconnected(); });
+$("#actDisconnect").addEventListener("click", () => {
+  autoOff = true; autoGen++;
+  if (autoAbort){ try { autoAbort.abort(); } catch(e){} }
+  closeSheet(); cleanup(); onDisconnected(); setAutoMsg("");
+});
 
 function goFullscreen(){
   try {
@@ -1420,6 +1508,7 @@ requestAnimationFrame(frame);
 
 // Erststart
 render();
+if (!new URLSearchParams(location.search).has("demo")) autoLoop();
 
 /* ============ Demo (Vorschau ohne Gerät) ============ */
 if (new URLSearchParams(location.search).has("demo")){
