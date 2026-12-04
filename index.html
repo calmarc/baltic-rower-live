@@ -110,18 +110,24 @@
   #distHero.done .big{color:var(--ok)}
   #distHero{cursor:pointer}
 
-  /* Kachelreihe */
-  .tiles{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(6px,1.4vmin,14px)}
+  /* Die drei Haupt-Blöcke oben: Split · Schlagzahl · Distanz */
+  .heroes{grid-column:1/-1;display:grid;grid-template-columns:1.25fr .85fr 1.25fr;
+    gap:clamp(6px,1.4vmin,14px);min-height:0}
+  #spmHero .big{color:var(--spm);font-size:clamp(60px,min(30vh,19vw),190px)}
+  #spmHero .unit{position:absolute}
+
+  /* Kachelreihe unten: Zeit und Puls, aus 2 m lesbar */
+  .tiles{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:clamp(6px,1.4vmin,14px)}
   .tile{background:var(--panel);border:1px solid var(--line-soft);border-radius:clamp(8px,1.2vmin,12px);
     padding:clamp(5px,1.1vmin,12px) clamp(7px,1.4vmin,14px);display:flex;flex-direction:column;gap:.15vh;min-width:0}
   .tile .lbl{font-size:clamp(10px,1.8vh,15px);letter-spacing:.13em;text-transform:uppercase;color:var(--dim);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tile .val{font-size:clamp(26px,8.6vh,68px);font-weight:700;line-height:1.02;white-space:nowrap}
   .tile .val small{font-size:.55em;font-weight:600;color:var(--muted);margin-left:.15em}
-  #tWatt .val{color:var(--watt)}
   #tHr .val{color:var(--hr)}
-  /* Leistung und Puls: die wichtigsten Werte im Vorbeifahren, gross */
-  #tWatt .val,#tHr .val{font-size:clamp(44px,min(17vh,10vw),140px);font-weight:750;line-height:1}
-  #tWatt .val small,#tHr .val small{font-size:.4em}
+  /* Zeit und Puls: aus 2 m lesbar */
+  #tTime .val,#tHr .val{font-size:clamp(56px,min(24vh,16vw),180px);font-weight:750;line-height:1}
+  #tTime .lbl,#tHr .lbl{font-size:clamp(11px,2vh,16px)}
+  #tHr .val small,#tTime .val small{font-size:.35em}
 
   /* Chart */
   .chartWrap{grid-column:1/-1;position:relative;height:clamp(48px,17vh,140px);
@@ -206,14 +212,6 @@
 
 <div id="live">
   <div class="top">
-    <div class="stat">
-      <span class="lbl">Zeit</span>
-      <span class="val" id="vTime">0:00</span>
-    </div>
-    <div class="stat" style="align-items:center">
-      <span class="lbl">Schlagzahl</span>
-      <span class="val" id="vSpm">--</span>
-    </div>
     <div class="stat right">
       <span class="lbl">Status</span>
       <span class="val" style="font-size:clamp(11px,1.9vh,15px);font-weight:600;letter-spacing:.06em">
@@ -222,11 +220,19 @@
     </div>
   </div>
 
+  <div class="heroes">
   <div class="hero dim" id="splitHero">
     <div class="cap">Split</div>
     <div class="num"><span class="big" id="vSplit">--</span><span class="frac" id="vSplitFrac"></span></div>
     <div class="sub" id="vSplitAvg"></div>
     <div class="unit">/500 m</div>
+  </div>
+
+  <div class="hero dim" id="spmHero">
+    <div class="cap">Schlagzahl</div>
+    <div class="num"><span class="big" id="vSpm">--</span></div>
+    <div class="sub" id="vStroke"></div>
+    <div class="unit">spm</div>
   </div>
 
   <div class="hero" id="distHero" role="button" tabindex="0" title="Tippen: Distanz-Ziel ändern">
@@ -237,9 +243,10 @@
     <div class="unit">m</div>
   </div>
 
+  </div>
+
   <div class="tiles">
-    <div class="tile" id="tWatt"><span class="lbl">Leistung</span><span class="val" id="vWatt">--<small>W</small></span></div>
-    <div class="tile"><span class="lbl">Ø Leistung</span><span class="val" id="vAvgW">--<small>W</small></span></div>
+    <div class="tile" id="tTime"><span class="lbl">Zeit</span><span class="val" id="vTime">0:00</span></div>
     <div class="tile" id="tHr"><span class="lbl">Puls</span><span class="val" id="vHr">--<small>bpm</small></span></div>
   </div>
 
@@ -349,7 +356,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.08";
+const BUILD       = "v.09";
 const GOAL_KEY    = "rower.goal.v1";
 const GOAL_PRESETS = [0, 100, 200, 400, 500, 1000, 2000];   // 0 = aus
 const GOAL_STEP   = 50, GOAL_MIN = 50, GOAL_MAX = 5000;
@@ -664,6 +671,8 @@ function render(){
 
   setText("vTime", fmtTime(S.elapsed));
   setText("vSpm", fresh && S.spm ? String(Math.round(S.spm)) : "--");
+  $("#spmHero").classList.toggle("dim", !fresh || !S.spm);
+  setText("vStroke", S.strokes > 3 && S.distance > 10 ? `${(S.distance / S.strokes).toFixed(1)} m pro Zug` : "");
 
   // Split (Hauptwert)
   const [sp, fr] = fmtSplit(S.split);
@@ -680,10 +689,10 @@ function render(){
   distHero.classList.toggle("done", done);
   if (S.goal){
     const rem = Math.max(0, Math.ceil(S.goal - S.distance));
-    setText("vDistCap", done ? "Ziel erreicht ✓" : "Noch bis Ziel");
-    setText("vDistBig", done ? "0" : fmtNum(rem));
-    setText("vDistFrac", done ? "" : `/${fmtNum(S.goal)}`);
-    setText("vDistSub", `${fmtNum(S.distance)} m geschafft · ${Math.round(clamp(S.distance / S.goal * 100, 0, 100))} %`);
+    setText("vDistCap", done ? "Ziel erreicht ✓" : "Distanz");
+    setText("vDistBig", fmtNum(S.distance));
+    setText("vDistFrac", `/${fmtNum(S.goal)}`);
+    setText("vDistSub", done ? "" : `noch ${fmtNum(rem)} m`);
     $("#goalBar").style.display = "block";
     $("#goalFill").style.width = clamp(S.distance / S.goal * 100, 0, 100) + "%";
   } else {
@@ -696,9 +705,6 @@ function render(){
   }
 
   // Tiles
-  const wSm = smoothWatts();
-  $("#vWatt").innerHTML = setUnit("vWatt", fresh && wSm != null ? Math.round(wSm) : null, "W");
-  $("#vAvgW").innerHTML = setUnit("vAvgW", S.wAvg ? Math.round(S.wAvg) : null, "W");
   $("#vHr").innerHTML   = setUnit("vHr", fresh && S.hr ? Math.round(S.hr) : null, "bpm");
 
 
