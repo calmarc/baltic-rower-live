@@ -47,8 +47,8 @@ fe 0b 2c 10 00 00 45 00 00 d5 00 00 00 25 00 00 00 01 00 05 00 00 00 00 00 56 00
       └ stroke rate = 0x2c/2 = 22 spm, danach Stroke Count = 16
 ```
 
-Gegenprobe: Pace 196 s/500 m → 2,55 m/s → `2,8 · v³ ≈ 47 W`, exakt der gemessene
-Power-Wert. Pace, Power und Distanz passen also zusammen.
+Gegenprobe: Pace 213 s/500 m → 2,35 m/s → `2,8 · v³ ≈ 36 W`, gemessen wurden 37 W.
+Pace, Power und Distanz passen also ungefähr zusammen (Faustregel, keine Kalibrierung).
 
 ## Starten
 
