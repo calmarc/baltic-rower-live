@@ -334,6 +334,7 @@
         <button class="btn" id="actReconnect">Neu verbinden</button>
         <button class="btn" id="actCopy">Log kopieren</button>
         <button class="btn histOpen">Verlauf</button>
+        <button class="btn" id="actUpdate">Nach Update suchen</button>
         <button class="btn danger" id="actDisconnect">Trennen</button>
       </div>
     </section>
@@ -356,7 +357,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.10";
+const BUILD       = "v.11";
 const GOAL_KEY    = "rower.goal.v1";
 const GOAL_PRESETS = [0, 100, 200, 400, 500, 1000, 2000];   // 0 = aus
 const GOAL_STEP   = 50, GOAL_MIN = 50, GOAL_MAX = 5000;
@@ -1698,6 +1699,23 @@ $("#actCopy").addEventListener("click", async () => {
     ta.remove();
   }
 });
+// Update: die neue Datei ohne Cache holen, Version vergleichen, dann neu laden
+async function checkUpdate(){
+  toast("Suche Update …");
+  try {
+    const r = await fetch("index.html?check=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const m = (await r.text()).match(/const BUILD\s*=\s*"([^"]+)"/);
+    if (!m){ toast("Version auf dem Server unbekannt"); return; }
+    if (m[1] === BUILD){ toast(`Schon aktuell (${BUILD})`); return; }
+    if (confirm(`Neue Version ${m[1]} gefunden (installiert: ${BUILD}). Jetzt laden?`))
+      location.replace("./index.html?v=" + Date.now());
+  } catch(e){
+    toast("Kein Update-Check möglich (keine Verbindung?)");
+  }
+}
+$("#actUpdate").addEventListener("click", checkUpdate);
+
 $("#actDisconnect").addEventListener("click", () => {
   autoOff = true; autoGen++;
   if (autoAbort){ try { autoAbort.abort(); } catch(e){} }
