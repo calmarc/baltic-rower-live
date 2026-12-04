@@ -224,7 +224,7 @@
   <div class="tiles">
     <div class="tile" id="tWatt"><span class="lbl">Leistung</span><span class="val" id="vWatt">--<small>W</small></span></div>
     <div class="tile" id="tHr"><span class="lbl">Puls</span><span class="val" id="vHr">--<small>bpm</small></span></div>
-    <div class="tile"><span class="lbl">Schläge</span><span class="val" id="vStrokes">0</span></div>
+    <div class="tile" id="tDist"><span class="lbl" id="vDistTileLbl">Distanz</span><span class="val" id="vDistTile">0<small>m</small></span></div>
     <div class="tile"><span class="lbl">Kalorien</span><span class="val" id="vKcal">--<small>kcal</small></span></div>
   </div>
 
@@ -316,7 +316,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "2026-12-04 · Distanzziel & Widerstand";
+const BUILD       = "2026-12-04 · Meter statt Schläge";
 const GOALS       = [0, 100, 200, 300, 400, 500];   // 0 = aus
 const GOAL_KEY    = "rower.goal.v1";
 
@@ -603,7 +603,15 @@ function render(){
 
   $("#vWatt").innerHTML = setUnit("vWatt", fresh && S.watts != null ? Math.round(S.watts) : null, "W");
   $("#vHr").innerHTML   = setUnit("vHr", fresh && S.hr ? Math.round(S.hr) : null, "bpm");
-  setText("vStrokes", String(S.strokes || 0));
+  const distM = Math.max(0, Math.round(S.distance));
+  if (S.goal){
+    const rem = Math.max(0, Math.ceil(S.goal - S.distance));
+    setText("vDistTileLbl", rem <= 0 ? "Ziel" : "Noch");
+    $("#vDistTile").innerHTML = `${rem <= 0 ? "✓" : rem + '<small>m</small>'}`;
+  } else {
+    setText("vDistTileLbl", "Distanz");
+    $("#vDistTile").innerHTML = `${distM}<small>m</small>`;
+  }
   $("#vKcal").innerHTML = setUnit("vKcal", S.kcal != null ? Math.round(S.kcal) : null, "kcal");
   setText("vRes", S.res == null ? "--" : String(Number.isInteger(S.res) ? S.res : S.res.toFixed(1)));
 

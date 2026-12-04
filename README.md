@@ -15,7 +15,7 @@ Läuft im Browser auf Android (Chrome) über Bluetooth LE — keine App, kein Ap
 | **Schlagfrequenz (spm)** | Stroke Rate (Rohwert ÷ 2) |
 | **Zeit** | Elapsed Time (Sekunden) |
 | **Distanz** | Total Distance (Meter) |
-| **Schläge** | Stroke Count |
+| **Distanz / Noch** | Total Distance bzw. Restmeter bis zum Ziel (statt Schlagzahl) |
 | **Leistung (W)**, **Kalorien** | Instantaneous Power / Expended Energy |
 | **Widerstandsstufe** | Hersteller-Telegramm `f0 b2` (FTMS meldet hier nur konstant 1) |
 | **Puls** | Heart Rate — nur, wenn ein Brustgurt gekoppelt ist |
