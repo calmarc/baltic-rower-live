@@ -161,9 +161,13 @@
   .err{color:#fca5a5;font-size:clamp(11px,1.8vh,14px);max-width:44ch;line-height:1.45;margin:0;display:none}
 
   /* ---------- SHEET ---------- */
-  #sheet,#goalSheet{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;
+  .hItem{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;padding:12px 14px;color:var(--fg);font-size:14px;line-height:1.6;cursor:pointer;font-family:inherit}
+  .hItem b{font-size:15px}
+  #histChart{width:100%;height:260px;background:var(--panel);border:1px solid var(--line-soft);border-radius:12px;display:block}
+  #sheet,#goalSheet,#histSheet{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;
     background:rgba(4,8,12,.92);backdrop-filter:blur(14px)}
-  #sheet.on,#goalSheet.on{display:flex}
+  #sheet.on,#goalSheet.on,#histSheet.on{display:flex}
   #goalSheet .sheetBody{justify-content:center;align-items:center;text-align:center}
   #goalSheet .goalPick{gap:16px}
   .sheetHead{display:flex;align-items:center;justify-content:space-between;
@@ -259,8 +263,14 @@
     <button class="link" id="connectPick">anderes Gerät</button>
     <button class="link" id="connectAny">alle Geräte</button>
     <button class="link" id="diagBtn">Diagnose</button>
+    <button class="link histOpen">Verlauf</button>
   </div>
   <p class="hint" id="buildTag" style="font-size:11px;opacity:.7"></p>
+</div>
+
+<div id="histSheet">
+  <div class="sheetHead"><b>Verlauf</b><button id="histClose" aria-label="Schliessen">×</button></div>
+  <div class="sheetBody" id="histBody"></div>
 </div>
 
 <div id="goalSheet">
@@ -312,6 +322,7 @@
         <button class="btn" id="actFull">Vollbild</button>
         <button class="btn" id="actReconnect">Neu verbinden</button>
         <button class="btn" id="actCopy">Log kopieren</button>
+        <button class="btn histOpen">Verlauf</button>
         <button class="btn danger" id="actDisconnect">Trennen</button>
       </div>
     </section>
@@ -334,7 +345,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.06";
+const BUILD       = "v.07";
 const GOAL_KEY    = "rower.goal.v1";
 const GOAL_PRESETS = [0, 100, 200, 400, 500, 1000, 2000];   // 0 = aus
 const GOAL_STEP   = 50, GOAL_MIN = 50, GOAL_MAX = 5000;
@@ -569,6 +580,7 @@ function applyMetrics(m){
   S.prevFrame = t;
   S.lastFrame = t;
   S.frames++;
+  if (S.frames === 1) sessStart();
 
   if (m.kind === "rower") S.source = "FTMS · Rower Data";
   else if (m.kind === "bike") S.source = "FTMS · Indoor Bike Data";
@@ -698,6 +710,7 @@ function setUnit(id, val, unit){
 function sample(){
   const t = now();
   if (!S.lastFrame || t - S.lastFrame > 5000) return;
+  sessPoint(t);
   if (t - S.lastSample < 900) return;
   if (!S.split) return;
   S.lastSample = t;
@@ -1178,6 +1191,7 @@ function onDisconnected(ev){
   if (ev && ev.target && ev.target !== S.device) return;   // alte Verbindung
   if (connecting){ logLine("Alte Verbindung getrennt (ignoriert)"); return; }
   logLine("Verbindung getrennt");
+  sessSave();
   vendorStop();
   S.connected = false;
   S.cp = null;
@@ -1435,6 +1449,154 @@ async function vendorSubscribe(){
   vendorStart();
   out.textContent = "Hersteller-Telegramme abonniert; Widerstand wird automatisch gelesen.";
 }
+
+/* ============ Verlauf (Fahrten speichern) ============ */
+const SESS_KEY = "rower.sessions.v1";
+let sess = null, sessLastPt = 0, sessLastSave = 0;
+
+function sessStart(){
+  sess = { id: Date.now(), goal: S.goal, pts: [], dist: 0, elapsed: 0 };
+  sessLastPt = 0;
+}
+
+// alle 2 s: [Zeit s, Split, Watt (geglättet), Puls, Distanz]
+function sessPoint(t){
+  if (!sess || t - sessLastPt < 2000) return;
+  sessLastPt = t;
+  const w = smoothWatts();
+  sess.pts.push([
+    Math.round(S.elapsed),
+    S.split ? +S.split.toFixed(1) : null,
+    w != null ? Math.round(w) : null,
+    S.hr ? Math.round(S.hr) : null,
+    Math.round(S.distance),
+  ]);
+  if (t - sessLastSave > 5000){ sessLastSave = t; sessSave(); }
+}
+
+function loadSess(){
+  try { return JSON.parse(localStorage.getItem(SESS_KEY) || "[]"); } catch(e){ return []; }
+}
+
+function sessSave(){
+  if (!sess || sess.pts.length < 2) return;
+  sess.dist = Math.round(S.distance);
+  sess.elapsed = Math.round(S.elapsed);
+  const list = loadSess().filter(x => x.id !== sess.id);
+  list.push(sess);
+  while (list.length > 30) list.shift();
+  try { localStorage.setItem(SESS_KEY, JSON.stringify(list)); }
+  catch(e){ logLine("Verlauf konnte nicht gespeichert werden"); }
+}
+window.addEventListener("pagehide", sessSave);
+
+function sessSummary(s){
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const watts = s.pts.map(p => p[2]).filter(v => v > 0);
+  const hrs   = s.pts.map(p => p[3]).filter(v => v > 0);
+  return {
+    dist: s.dist || 0,
+    el: s.elapsed || 0,
+    split: (s.dist || 0) > 20 ? (s.elapsed || 0) / s.dist * 500 : null,
+    watt: avg(watts),
+    hr: avg(hrs),
+  };
+}
+
+function fmtSessDate(id){
+  const d = new Date(id);
+  return d.toLocaleDateString("de-CH") + "  " + d.toTimeString().slice(0, 5);
+}
+
+function renderHist(){
+  const body = $("#histBody");
+  const list = loadSess().slice().reverse();
+  if (!list.length){
+    body.innerHTML = `<p class="kv">Noch keine Fahrten gespeichert.</p>`;
+    return;
+  }
+  body.innerHTML = list.map(s => {
+    const m = sessSummary(s);
+    const [a, b] = m.split ? fmtSplit(m.split) : ["--", ""];
+    return `<button type="button" class="hItem" data-sess="${s.id}">` +
+      `<b>${fmtSessDate(s.id)}</b><br>` +
+      `${fmtNum(m.dist)} m in ${fmtTime(m.el)} · Ø ${a}${b} /500 m<br>` +
+      `Ø ${m.watt != null ? Math.round(m.watt) : "--"} W · Ø Puls ${m.hr != null ? Math.round(m.hr) : "--"} bpm` +
+      `</button>`;
+  }).join("");
+}
+
+function renderHistDetail(id){
+  const s = loadSess().find(x => String(x.id) === String(id));
+  if (!s) return renderHist();
+  const m = sessSummary(s);
+  const [a, b] = m.split ? fmtSplit(m.split) : ["--", ""];
+  $("#histBody").innerHTML =
+    `<div class="row"><button type="button" class="btn" id="histBack">← Liste</button>` +
+    `<button type="button" class="btn danger" id="histDel" data-sess="${s.id}">Löschen</button></div>` +
+    `<div class="kv"><b>${fmtSessDate(s.id)}</b><br>` +
+    `${fmtNum(m.dist)} m in ${fmtTime(m.el)} · Ø ${a}${b} /500 m · Ø ${m.watt != null ? Math.round(m.watt) : "--"} W · Ø Puls ${m.hr != null ? Math.round(m.hr) : "--"} bpm</div>` +
+    `<canvas id="histChart"></canvas>` +
+    `<div class="kv">Grün: Split (oben = schneller) · Pink: Watt · Rot: Puls. Jede Linie hat ihre eigene Skala.</div>`;
+  drawHist(s.pts);
+}
+
+function drawHist(pts){
+  const c = $("#histChart");
+  if (!c) return;
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  const r = c.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  c.width = Math.round(r.width * dpr);
+  c.height = Math.round(r.height * dpr);
+  const g = c.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W = r.width, H = r.height;
+  g.clearRect(0, 0, W, H);
+  if (pts.length < 2) return;
+  const tMax = Math.max(1, pts[pts.length - 1][0]);
+  const x = t => 6 + t / tMax * (W - 12);
+  // [Index in pts, Farbe, oben = kleiner Wert?]
+  const series = [[1, "#5eead4", true], [2, "#f472b6", false], [3, "#fb7185", false]];
+  for (const [idx, col, invert] of series){
+    const vals = pts.map(p => p[idx]).filter(v => v != null && v > 0);
+    if (vals.length < 2) continue;
+    const lo = Math.min(...vals), hi = Math.max(...vals), span = (hi - lo) || 1;
+    g.beginPath();
+    let first = true;
+    for (const p of pts){
+      const v = p[idx];
+      if (v == null || v <= 0){ first = true; continue; }
+      let f = (v - lo) / span;
+      if (invert) f = 1 - f;
+      const px = x(p[0]), py = 8 + f * (H - 16);
+      if (first) g.moveTo(px, py); else g.lineTo(px, py);
+      first = false;
+    }
+    g.strokeStyle = col;
+    g.lineWidth = 2.5;
+    g.lineJoin = "round";
+    g.stroke();
+  }
+}
+
+function openHist(){
+  renderHist();
+  $("#histSheet").classList.add("on");
+}
+document.querySelectorAll(".histOpen").forEach(b => b.addEventListener("click", openHist));
+$("#histClose").addEventListener("click", () => $("#histSheet").classList.remove("on"));
+$("#histBody").addEventListener("click", ev => {
+  const item = ev.target.closest(".hItem");
+  if (item) return renderHistDetail(item.dataset.sess);
+  if (ev.target.id === "histBack") return renderHist();
+  if (ev.target.id === "histDel"){
+    if (!confirm("Diese Fahrt löschen?")) return;
+    const id = String(ev.target.dataset.sess);
+    try { localStorage.setItem(SESS_KEY, JSON.stringify(loadSess().filter(x => String(x.id) !== id))); } catch(e){}
+    renderHist();
+  }
+});
 
 /* ============ UI ============ */
 function openSheet(){ $("#sheet").classList.add("on"); $("#diagLog").textContent = rawLog.join("\n") || "—"; }
