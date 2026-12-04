@@ -57,15 +57,6 @@
   .stat .lbl{font-size:clamp(9px,1.5vh,13px);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:600}
   .stat .val{font-size:clamp(18px,5.2vh,44px);font-weight:650;line-height:1;letter-spacing:-.01em;white-space:nowrap}
   .top .right{align-items:flex-end;text-align:right}
-  /* Widerstandsstufe: immer sichtbar, bewusst hervorgehoben */
-  .stat.res{align-items:center;padding:.1em .75em .25em;border-radius:12px;
-    background:#161022;border:1px solid #3b2a55}
-  .stat.res .lbl{color:#b6a1e0}
-  .stat.res .val{color:#c4b5fd;font-weight:750;font-size:clamp(22px,6.4vh,48px)}
-  .stat.res{cursor:pointer}
-  .stat.res .src{font-size:clamp(8px,1.2vh,10px);letter-spacing:.12em;text-transform:uppercase;
-    color:#7f6fa8;font-weight:600;line-height:1.1}
-  .stat.res.est .val{opacity:.55}
   /* Distanz-Ziel (Stepper) */
   .stepper{display:flex;align-items:center;gap:12px;justify-content:center}
   .stepBtn{appearance:none;width:clamp(52px,9vh,68px);height:clamp(52px,9vh,68px);border-radius:16px;
@@ -88,7 +79,8 @@
   .bar{width:clamp(90px,22vw,220px);height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:3px;display:none}
   .bar i{display:block;height:100%;width:0;background:var(--split);border-radius:3px;transition:width .3s linear}
   .hero.done .bar i{background:var(--ok)}
-  #goalBar{width:min(70%,520px);height:8px;margin-top:clamp(6px,1.4vh,12px)}
+  #goalBar{width:100%;height:clamp(18px,3.6vh,30px);border-radius:999px;margin-top:clamp(8px,1.8vh,16px);background:#0a1118}
+  #goalBar i{border-radius:999px}
   .hero .sub{margin-top:clamp(4px,1.2vh,10px);font-size:clamp(11px,2.4vh,19px);font-weight:600;color:var(--muted);
     letter-spacing:.02em;white-space:nowrap;min-height:1.2em}
   .hero .sub b{color:var(--fg);font-weight:700}
@@ -113,7 +105,8 @@
     font-size:clamp(9px,1.5vh,13px);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:650}
   #splitHero .big,#splitHero .frac{color:var(--split)}
   .hero.dim .big,.hero.dim .frac{color:var(--dim);opacity:.5}
-  #distHero .big{color:var(--fg);font-size:clamp(48px,min(26vh,17vw),170px)}
+  #distHero .big{color:var(--fg);font-size:clamp(40px,min(15vh,10vw),96px)}
+  #distHero .frac{font-size:clamp(20px,6vh,44px)}
   #distHero.done .big{color:var(--ok)}
   #distHero{cursor:pointer}
 
@@ -121,8 +114,8 @@
   .tiles{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,1.4vmin,14px)}
   .tile{background:var(--panel);border:1px solid var(--line-soft);border-radius:clamp(8px,1.2vmin,12px);
     padding:clamp(5px,1.1vmin,12px) clamp(7px,1.4vmin,14px);display:flex;flex-direction:column;gap:.15vh;min-width:0}
-  .tile .lbl{font-size:clamp(8px,1.3vh,11px);letter-spacing:.13em;text-transform:uppercase;color:var(--dim);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .tile .val{font-size:clamp(16px,4.4vh,34px);font-weight:650;line-height:1.05;white-space:nowrap}
+  .tile .lbl{font-size:clamp(10px,1.8vh,15px);letter-spacing:.13em;text-transform:uppercase;color:var(--dim);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile .val{font-size:clamp(26px,8.6vh,68px);font-weight:700;line-height:1.02;white-space:nowrap}
   .tile .val small{font-size:.55em;font-weight:600;color:var(--muted);margin-left:.15em}
   #tWatt .val{color:var(--watt)}
   #tHr .val{color:var(--hr)}
@@ -196,7 +189,6 @@
 
   @media (max-height:360px){
     .chartWrap{height:clamp(40px,14vh,70px)}
-    .stat.res{padding:.05em .6em .15em}
     #gate{gap:1.1vh;padding:12px}
     .goalPick{gap:4px}
     .stepBtn{width:48px;height:48px}
@@ -210,11 +202,6 @@
     <div class="stat">
       <span class="lbl">Zeit</span>
       <span class="val" id="vTime">0:00</span>
-    </div>
-    <div class="stat res" id="resBox" title="Links tippen: −1 · rechts tippen: +1 · lang drücken: automatisch">
-      <span class="lbl">Widerstand</span>
-      <span class="val" id="vRes">--</span>
-      <span class="src" id="vResSrc"></span>
     </div>
     <div class="stat right">
       <span class="lbl">Status</span>
@@ -685,11 +672,6 @@ function render(){
   $("#vHr").innerHTML   = setUnit("vHr", fresh && S.hr ? Math.round(S.hr) : null, "bpm");
   $("#vKcal").innerHTML = setUnit("vKcal", S.kcal != null ? Math.round(S.kcal) : null, "kcal");
 
-  // Widerstand
-  const resShown = S.resManual != null ? S.resManual : S.res;
-  setText("vRes", resShown == null ? "--" : String(Number.isInteger(resShown) ? resShown : resShown.toFixed(1)));
-  setText("vResSrc", S.resManual != null ? "manuell" : S.resVendor ? "Konsole" : resShown != null && S.connected ? "unsicher" : "");
-  $("#resBox").classList.toggle("est", S.resManual == null && !S.resVendor && resShown != null && S.connected);
 
   const dot = $("#dot"), st = $("#vStatus");
   if (!S.connected) { dot.className = "dot"; st.textContent = "getrennt"; }
@@ -1484,32 +1466,6 @@ $("#goalDone").addEventListener("click", closeGoal);
 document.addEventListener("pointerdown", ensureAudio, { passive: true });
 document.querySelectorAll(".beepTest").forEach(b =>
   b.addEventListener("click", () => { ensureAudio(); beep(); toast("Signalton"); }));
-
-// Widerstand manuell (Fallback): links tippen −1, rechts +1, lang drücken → automatisch
-try { const m = localStorage.getItem("rower.res.v1"); if (m) S.resManual = Number(m); } catch(e){}
-const resBox = $("#resBox");
-let resDown = 0;
-resBox.addEventListener("pointerdown", () => { resDown = now(); });
-resBox.addEventListener("pointerup", ev => {
-  if (!resDown) return;
-  const held = now() - resDown;
-  resDown = 0;
-  let v;
-  if (held > 600) v = null;                                   // lang drücken → Auto
-  else {
-    const r = resBox.getBoundingClientRect();
-    const left = ev.clientX < r.left + r.width / 2;
-    const base = S.resManual != null ? S.resManual : Math.round(S.res || 1);
-    v = clamp(base + (left ? -1 : 1), 1, 32);
-  }
-  S.resManual = v;
-  try {
-    if (v == null) localStorage.removeItem("rower.res.v1");
-    else localStorage.setItem("rower.res.v1", String(v));
-  } catch(e){}
-  toast(v == null ? "Widerstand: automatisch" : `Widerstand manuell: ${v}`);
-  render();
-});
 
 // requestDevice braucht die frische Nutzergeste → zuerst connect(), erst danach Vollbild
 $("#connect").addEventListener("click", () => { connect(); goFullscreen(); });
