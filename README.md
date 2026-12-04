@@ -9,18 +9,26 @@ Läuft im Browser auf Android (Chrome) über Bluetooth LE — keine App, kein Ap
 
 ## Was es anzeigt
 
+Layout: oben **drei Blöcke** — Split, Schlagzahl, Distanz — darunter **Zeit** und **Puls** gross,
+ganz unten das Diagramm.
+
 | Feld | Quelle (FTMS Rower Data) |
 |---|---|
-| **Split /500 m** (gross) | Instantaneous Pace, direkt in Sekunden; Ø-Split darunter |
-| **Distanz / Noch** (gross) | Total Distance bzw. Restmeter bis zum Ziel, mit Fortschrittsbalken |
-| **Zeit** | Elapsed Time (Sekunden) |
-| **Leistung (W)**, **Ø Leistung**, **Kalorien** | Instantaneous Power / Expended Energy |
-| **Widerstandsstufe** | Hersteller-Telegramm `f0 b2` (FTMS meldet hier nur konstant 1) |
-| **Puls** | Heart Rate — nur, wenn ein Brustgurt gekoppelt ist |
+| **Split /500 m** | Instantaneous Pace, über die letzten 6 s gemittelt (Geschwindigkeit gemittelt); Ø-Split darunter |
+| **Schlagzahl (spm)** | Stroke Rate (Rohwert ÷ 2); darunter Meter pro Zug |
+| **Distanz** | Total Distance, mit Ziel als „x / Ziel“, Fortschrittsbalken, Restmeter und Prognose („ca. m:ss“) |
+| **Zeit** | Elapsed Time; darunter die aktive Zeit (Pausen über 4 s ohne Zug fallen raus) |
+| **Puls** | Heart Rate — nur mit Brustgurt. Farbe nach Zone: unter 120 grün, 120–150 gelb, darüber rot |
 | **Distanz-Ziel** | frei einstellbar (50 m Schritte, 50–5000 m, oder „Aus“); Signalton beim Erreichen |
-| Split-Verlauf | aus den Live-Werten mitgeschnitten (letzte 3 min) |
+| Diagramm | Split (grün) und Schlagzahl (gelb) der letzten 3 min, Lücken bei Pausen |
 
-Die Schlagfrequenz wird intern für *m pro Zug* gezählt, aber nicht mehr angezeigt.
+Die Leistung (Watt) wird **nicht** mehr angezeigt: die Konsole rechnet sie nur aus dem Tempo
+und berücksichtigt den Widerstand nicht. Sie wird aber im Verlauf mitgespeichert.
+Der Widerstand wird nicht mehr angezeigt, weil die Konsole keinen verlässlichen Wert liefert.
+
+Technik: **Web Bluetooth** + Standard **FTMS** (`0x1826`), Characteristic **Rower Data `0x2AD1`**
+(fallback: *Indoor Bike Data* `0x2AD2`). Zusätzlich ist das Hersteller-Protokoll im Service
+`0xFFF0` (iConsole+) als Diagnose-Werkzeug eingebaut.
 
 Technik: **Web Bluetooth** + Standard **FTMS** (`0x1826`), Characteristic **Rower Data `0x2AD1`**
 (fallback: *Indoor Bike Data* `0x2AD2`). Zusätzlich ist das Hersteller-Protokoll im Service
@@ -89,16 +97,20 @@ dann `http://localhost:8000` öffnen.
 3. **Verbinden** tippen. Ist die Konsole schon bekannt, verbindet die App direkt,
    ohne Gerätedialog. Sonst erscheint die Auswahl einmalig (`ICONSOLE+…`).
    Wenn die Konsole gerade nicht erreichbar ist, sucht die App im Hintergrund weiter.
-4. Losrudern. Die grosse Kachel zeigt die Restdistanz („Noch bis Ziel“); beim Erreichen
-   ertönt ein Signalton und das Handy vibriert kurz.
+4. Losrudern. Beim Erreichen des Ziels ertönt ein Signalton und das Handy vibriert kurz.
 5. Ziel während der Fahrt: auf die Distanz-Kachel tippen.
-6. Zahnrad unten rechts: Diagnose, Vollbild, Signalton testen, trennen.
+6. Zahnrad oben links: Diagnose, Vollbild, Verlauf, Signalton testen, trennen.
 
-- **Widerstand** oben: links tippen = −1, rechts tippen = +1, lang drücken = wieder automatisch.
+- **Verlauf:** Jede Fahrt wird automatisch gespeichert (alle 2 s Split, Schlagzahl, Watt,
+  Puls, Distanz; die letzten 30 Fahrten). Im Verlauf siehst du Übersicht und Diagramm.
+  Die Daten liegen nur im Browser dieses Geräts.
+- **Nach Update suchen** (Diagnose): holt die aktuelle Version ohne Cache und fragt, ob sie
+  geladen werden soll. Die Versionsnummer steht auf dem Startbildschirm (`v.xx`).
 - **Vorschau** (in der Diagnose) zeigt die Anzeige mit Fantasiewerten.
 - `?demo=1` in der URL macht dasselbe direkt.
 - Der Bildschirm bleibt via *Wake Lock* an (wenn der Browser es erlaubt).
-- **alle Geräte anzeigen**: falls die Konsole nicht in der Liste auftaucht.
+- **alle Geräte**: falls die Konsole nicht in der Liste auftaucht. **anderes Gerät**: Dialog
+  erzwingen, auch wenn eine Konsole bekannt ist.
 
 ### Distanz-Ziel & Signalton
 
@@ -107,6 +119,12 @@ dann `http://localhost:8000` öffnen.
   Mit **Piep testen** in der Diagnose prüfst du ihn.
 - Nach einem Reset der Distanz (neues Programm) ist das Ziel wieder scharf.
 - Das Ziel lässt sich auch während der Fahrt ändern: auf die Distanz-Kachel tippen.
+
+### Vollbild
+
+Die Seite fordert Vollbild an, außer sie läuft schon als installierte App. Chrome zeigt dabei
+immer den Hinweis „zum Beenden ziehen“. Als Home-Bildschirm-App (Chrome-Menü → „App installieren“)
+erscheint er nicht.
 
 ## Wenn keine Daten kommen
 
@@ -123,7 +141,7 @@ Typische Fälle:
 | Gerät erscheint nicht | Konsole an? Bluetooth an? Standort-Berechtigung für Chrome? „alle Geräte anzeigen“ |
 | Verbindung schlägt fehl | nRF Connect o. ä. **vollständig trennen/schliessen** — die Konsole erlaubt nur **eine** Verbindung gleichzeitig |
 | Verbindung bricht nach 1–2 s ab | Bluetooth am Natel einmal **aus- und wieder einschalten**, dann erneut verbinden. Nach einem abgebrochenen Versuch liefert Android sonst kurzzeitig eine leere Service-Liste aus dem Cache. |
-| „Kein FTMS-Service gefunden“ | Prüfe in der Diagnose die Zeile **Build**. Seit dem Build `2026-12-04` ist der 16-Bit-UUID-Bug behoben (vorher wurden `0x1826` usw. als Dezimalzahl verglichen). |
+| „Kein FTMS-Service gefunden“ | Der 16-Bit-UUID-Fehler ist behoben (vorher wurden `0x1826` usw. als Dezimalzahl verglichen). Aktuelle Version steht auf dem Startbildschirm (`v.xx`). |
 | verbunden, aber alles `--` | Konsole sendet nur `0xFFF0` → Abschnitt *Hersteller-Protokoll* → **Notify abonnieren** |
 | Split fehlt, Rest da | Pace ist 0 (Stillstand). Sobald du ziehst, kommt der Wert. |
 | Werte frieren ein | Konsole sendet nur während eines Programms → an der Konsole ein Programm starten bzw. losrudern |
@@ -142,9 +160,9 @@ Response: f0  b0..b6  01 01  [data…]
 ```
 
 `f0 a0 01 01 92` = Ping. Antwort `b2` enthält Zeit, Speed, RPM, Distanz, kcal,
-Puls, **Watt** und Widerstandsstufe. Die App liest die Stufe automatisch aus dem
-`f0 b2`-Telegramm (Byte 18 minus 1), weil das FTMS-Feld dieser Konsole konstant
-`1` liefert. Die Diagnose hat zusätzlich Ping-Button und Notify-Abo.
+Puls, **Watt** und Widerstandsstufe. Die App liest die Stufe aus dem `f0 b2`-Telegramm
+(Byte 18 minus 1) und fragt sie laufend ab, zeigt sie aber nicht mehr an, weil der Wert
+nicht verlässlich ist. Die Diagnose hat zusätzlich Ping-Button und Notify-Abo.
 
 ## Dateien
 
@@ -159,4 +177,5 @@ serve.py              lokaler HTTPS-Server mit selbstsigniertem Zertifikat
 
 - Web Bluetooth gibt es nur in Chromium-Browsern (Android/Desktop), **nicht** in Safari/iOS.
 - iOS bräuchte eine native App (Swift + CoreBluetooth).
-- Die Kalorien-/Watt-Werte der Konsole sind Schätzungen des Geräts, keine Messung.
+- Die Watt-Werte der Konsole sind eine Schätzung aus dem Tempo, keine Messung der Zugkraft.
+- Die Distanz beruht auf einem festen Umrechnungsfaktor der Konsole und ist nicht gegen eine Referenzstrecke geeicht.
