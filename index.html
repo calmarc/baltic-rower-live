@@ -360,7 +360,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.12";
+const BUILD       = "v.13";
 const GOAL_KEY    = "rower.goal.v1";
 const GOAL_PRESETS = [0, 100, 200, 400, 500, 1000, 2000];   // 0 = aus
 const GOAL_STEP   = 50, GOAL_MIN = 50, GOAL_MAX = 5000;
@@ -624,8 +624,10 @@ function applyMetrics(m){
   if (m.paceRaw != null){
     if (m.paceRaw === 0 || m.paceRaw === 0xffff){
       S.split = 0; S.speed = 0;
+      spBuf.push({ t, v: 0 });
     } else {
       S.split = ema(S.split, clamp(m.paceRaw, 60, 900), 0.35);
+      spBuf.push({ t, v: 500 / clamp(m.paceRaw, 60, 900) });
     }
   } else if (S.speed > 0.05){
     S.split = ema(S.split, 1800 / S.speed, 0.18);
@@ -675,6 +677,16 @@ function smoothWatts(){
   if (!wBuf.length || t - wBuf[wBuf.length-1].t > 3000) return null;
   return wBuf.reduce((a, b) => a + b.w, 0) / wBuf.length;
 }
+// Split-Anzeige: Geschwindigkeit der letzten 6 s mitteln, daraus den Split rechnen
+// (Mittelwert der Geschwindigkeit, nicht der Split-Werte – sonst verzerren langsame Phasen)
+const spBuf = [];
+function smoothSplit(){
+  const t = now(), cut = t - 6000;
+  while (spBuf.length && spBuf[0].t < cut) spBuf.shift();
+  if (!spBuf.length || t - spBuf[spBuf.length-1].t > 3000) return 0;
+  const v = spBuf.reduce((a, b) => a + b.v, 0) / spBuf.length;
+  return v > 0.05 ? 500 / v : 0;
+}
 let renderDirty = true;
 const setText = (id, v) => { const el = document.getElementById(id); if (el && el.textContent !== v) el.textContent = v; };
 
@@ -688,10 +700,11 @@ function render(){
   setText("vStroke", S.strokes > 3 && S.distance > 10 ? `${(S.distance / S.strokes).toFixed(1)} m pro Zug` : "");
 
   // Split (Hauptwert)
-  const [sp, fr] = fmtSplit(S.split);
+  const spS = fresh ? smoothSplit() : 0;
+  const [sp, fr] = fmtSplit(spS);
   setText("vSplit", sp);
   setText("vSplitFrac", fresh ? fr : "");
-  $("#splitHero").classList.toggle("dim", !fresh || !S.split);
+  $("#splitHero").classList.toggle("dim", !spS);
   const avgSplit = avgSplitOf(S.activeT || 0, S.distance, S.avgRef) || 0;
   setText("vAct", S.activeT ? "aktiv " + fmtTime(S.activeT) : "");
   if (avgSplit){ const [a,b] = fmtSplit(avgSplit); setText("vSplitAvg", `Ø ${a}${b}`); }
@@ -707,7 +720,7 @@ function render(){
     setText("vDistBig", fmtNum(S.distance));
     setText("vDistFrac", `/${fmtNum(S.goal)}`);
     // Prognose: Restzeit bei aktuellem Tempo
-    const eta = fresh && S.split && rem > 0 ? rem * S.split / 500 : null;
+    const eta = spS && rem > 0 ? rem * spS / 500 : null;
     setText("vDistSub", done ? "" : `noch ${fmtNum(rem)} m${eta ? " · ca. " + fmtTime(eta) : ""}`);
     $("#goalBar").style.display = "block";
     $("#goalFill").style.width = clamp(S.distance / S.goal * 100, 0, 100) + "%";
@@ -752,9 +765,10 @@ function sample(){
   if (!S.lastFrame || t - S.lastFrame > 5000) return;
   sessPoint(t);
   if (t - S.lastSample < 900) return;
-  if (!S.split && !S.spm) return;
+  const spS = smoothSplit();
+  if (!spS && !S.spm) return;
   S.lastSample = t;
-  samples.push({ t, split: S.split || null, spm: S.spm || null });
+  samples.push({ t, split: spS || null, spm: S.spm || null });
   if (samples.length > 900) samples.shift();
 }
 
@@ -1519,7 +1533,7 @@ function sessPoint(t){
   const w = smoothWatts();
   sess.pts.push([
     Math.round(S.elapsed),
-    S.split ? +S.split.toFixed(1) : null,
+    smoothSplit() ? +smoothSplit().toFixed(1) : null,
     w != null ? Math.round(w) : null,
     S.hr ? Math.round(S.hr) : null,
     Math.round(S.distance),
@@ -1812,6 +1826,7 @@ if (new URLSearchParams(location.search).has("demo")){
     S.elapsed = e;
     S.spm = 24 + 3.5 * Math.sin(e / 6);
     S.split = 118 + 9 * Math.sin(e / 21) + (Math.random() - .5) * .6;
+    spBuf.push({ t, v: 500 / S.split });
     S.speed = 1800 / S.split;
     S.watts = 155 + 35 * Math.sin(e / 12) + Math.random() * 8;
     wBuf.push({ t, w: S.watts });
