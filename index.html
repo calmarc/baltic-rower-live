@@ -62,6 +62,10 @@
     background:#161022;border:1px solid #3b2a55}
   .stat.res .lbl{color:#b6a1e0}
   .stat.res .val{color:#c4b5fd;font-weight:750;font-size:clamp(22px,6.4vh,48px)}
+  .stat.res{cursor:pointer}
+  .stat.res .src{font-size:clamp(8px,1.2vh,10px);letter-spacing:.12em;text-transform:uppercase;
+    color:#7f6fa8;font-weight:600;line-height:1.1}
+  .stat.res.est .val{opacity:.55}
   /* Distanz-Ziel */
   .stat .goal{font-size:clamp(9px,1.5vh,12px);letter-spacing:.02em;color:var(--muted);
     font-weight:600;white-space:nowrap;line-height:1.15}
@@ -78,6 +82,12 @@
   .chip.on{background:#0f2a25;border-color:#1f5a4d;color:#8ff5df}
   .chip:active{transform:translateY(1px)}
 
+  .bar{width:clamp(90px,22vw,220px);height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:3px;display:none}
+  .bar i{display:block;height:100%;width:0;background:var(--split);border-radius:3px;transition:width .3s linear}
+  .stat.goalDone .bar i{background:var(--ok)}
+  .hero .sub{margin-top:clamp(4px,1.2vh,10px);font-size:clamp(11px,2.4vh,19px);font-weight:600;color:var(--muted);
+    letter-spacing:.02em;white-space:nowrap;min-height:1.2em}
+  .hero .sub b{color:var(--fg);font-weight:700}
   .dot{display:inline-block;width:.6em;height:.6em;border-radius:50%;background:var(--bad);
     vertical-align:middle;margin-right:.45em;box-shadow:0 0 0 0 rgba(52,211,153,.5)}
   .dot.live{background:var(--ok);animation:pulse 2s infinite}
@@ -196,10 +206,12 @@
       <span class="lbl">Distanz</span>
       <span class="val" id="vDist">0 m</span>
       <span class="goal" id="vGoal"></span>
+      <span class="bar" id="goalBar"><i id="goalFill"></i></span>
     </div>
-    <div class="stat res">
+    <div class="stat res" id="resBox" title="Tippen: Stufe manuell setzen">
       <span class="lbl">Widerstand</span>
       <span class="val" id="vRes">--</span>
+      <span class="src" id="vResSrc"></span>
     </div>
     <div class="stat right">
       <span class="lbl">Status</span>
@@ -212,12 +224,14 @@
   <div class="hero dim" id="splitHero">
     <div class="cap">Split</div>
     <div class="num"><span class="big" id="vSplit">--</span><span class="frac" id="vSplitFrac"></span></div>
+    <div class="sub" id="vSplitAvg"></div>
     <div class="unit">/500 m</div>
   </div>
 
   <div class="hero dim" id="spmHero">
     <div class="cap">Schlagfrequenz</div>
     <div class="num"><span class="big" id="vSpm">--</span></div>
+    <div class="sub" id="vStroke"></div>
     <div class="unit">spm</div>
   </div>
 
@@ -316,7 +330,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "2026-12-04 · Meter statt Schläge";
+const BUILD       = "2026-12-04 · Widerstand-Quelle, Ø-Werte, Zielbalken";
 const GOALS       = [0, 100, 200, 300, 400, 500];   // 0 = aus
 const GOAL_KEY    = "rower.goal.v1";
 
@@ -331,7 +345,7 @@ const S = {
   cp:null, feat:null, vendorChars:[],
   t0:0, useConsoleClock:false,
   elapsed:0, distance:0, speed:0, split:0, spm:0, strokes:0,
-  watts:null, hr:null, kcal:null, res:null, resVendor:false,
+  watts:null, hr:null, kcal:null, res:null, resVendor:false, resManual:null,
   goal:0, goalReached:false,
   vendor:null,
   lastFrame:0, lastSample:0, lastLog:0,
@@ -571,7 +585,10 @@ function applyMetrics(m){
     S.distance += S.speed / 3.6 * dt;
   }
 
-  if (m.watts != null) S.watts = m.watts;
+  if (m.watts != null){
+    S.watts = m.watts;
+    if (m.watts > 0){ S.wSum = (S.wSum || 0) + m.watts; S.wN = (S.wN || 0) + 1; S.wAvg = S.wSum / S.wN; }
+  }
   if (m.hr != null && m.hr > 0) S.hr = m.hr;
   if (m.kcal != null) S.kcal = m.kcal;
   // FTMS meldet bei dieser Konsole offenbar nur einen Standardwert (1).
@@ -609,13 +626,24 @@ function render(){
     setText("vDistTileLbl", rem <= 0 ? "Ziel" : "Noch");
     $("#vDistTile").innerHTML = `${rem <= 0 ? "✓" : rem + '<small>m</small>'}`;
   } else {
-    setText("vDistTileLbl", "Distanz");
-    $("#vDistTile").innerHTML = `${distM}<small>m</small>`;
+    setText("vDistTileLbl", "Ø Leistung");
+    $("#vDistTile").innerHTML = S.wAvg ? `${Math.round(S.wAvg)}<small>W</small>` : "--<small>W</small>";
   }
   $("#vKcal").innerHTML = setUnit("vKcal", S.kcal != null ? Math.round(S.kcal) : null, "kcal");
-  setText("vRes", S.res == null ? "--" : String(Number.isInteger(S.res) ? S.res : S.res.toFixed(1)));
+  const resShown = S.resManual != null ? S.resManual : S.res;
+  setText("vRes", resShown == null ? "--" : String(Number.isInteger(resShown) ? resShown : resShown.toFixed(1)));
+  setText("vResSrc", S.resManual != null ? "manuell" : S.resVendor ? "Konsole" : resShown != null && S.connected ? "unsicher" : "");
+  $("#resBox").classList.toggle("est", S.resManual == null && !S.resVendor && resShown != null && S.connected);
+
+  // Durchschnitte
+  const avgSplit = S.distance > 20 && S.elapsed > 10 ? S.elapsed / S.distance * 500 : 0;
+  if (avgSplit){ const [a,b] = fmtSplit(avgSplit); setText("vSplitAvg", `Ø ${a}${b}`); }
+  else setText("vSplitAvg", "");
+  setText("vStroke", S.strokes > 3 && S.distance > 10 ? `${(S.distance / S.strokes).toFixed(1)} m pro Zug · ${S.strokes} Züge` : "");
 
   // Ziel-Fortschritt unter der Distanz
+  $("#goalBar").style.display = S.goal ? "block" : "none";
+  $("#goalFill").style.width = S.goal ? clamp(S.distance / S.goal * 100, 0, 100) + "%" : "0";
   const goalEl = $("#vGoal"), distStat = $("#distStat");
   if (S.goal){
     const rem = S.goal - S.distance;
@@ -1079,6 +1107,7 @@ function resetSession(){
   S.hr = null;
   S.kcal = null;
   S.res = null;
+  S.wSum = S.wN = S.wAvg = 0;
   S.frames = 0;
   samples.length = 0;
 }
@@ -1169,6 +1198,22 @@ function onVendor(ev){
     if (start > 0) vendorBuf = vendorBuf.slice(start);
     if (vendorBuf.length < 20) break;             // auf Rest warten
 
+    // Änderungen im Frame protokollieren (hilft, das Widerstands-Byte zu finden)
+    const fr = vendorBuf.slice(0, 21);
+    if (S.vendor.lastFrame){
+      const ch = [];
+      for (let i = 2; i < fr.length; i++)
+        if (fr[i] !== S.vendor.lastFrame[i] && (i >= 17 || ch.length < 3)) ch.push(`[${i}] ${S.vendor.lastFrame[i]}→${fr[i]}`);
+      if (ch.length && t - S.vendor.lastDiff > 800 && S.vendor.diffs++ < 40){
+        S.vendor.lastDiff = t;
+        logLine(`b2 Änderung: ${ch.join(" ")}`);
+      }
+    }
+    S.vendor.lastFrame = fr;
+    const vo = $("#vendorOut");
+    if (vo && $("#sheet").classList.contains("on"))
+      vo.textContent = `letzter b2-Frame:\n${hex(fr)}\nByte[18]=${fr[18]} → Stufe ${fr[18]-1}`;
+
     // Telemetrie: f0 b2, Stufe steht in Byte 18 (1-basiert kodiert)
     const lvl = vendorBuf[18] - 1;
     if (lvl >= 1 && lvl <= 32){
@@ -1211,7 +1256,7 @@ function vendorStart(){
   }
 
   vendorStop();
-  S.vendor = { w, lastLog:0, lastRes:null, timer:0, tries:0 };
+  S.vendor = { w, lastLog:0, lastRes:null, timer:0, tries:0, lastFrame:null, lastDiff:0, diffs:0 };
   vendorWriteFails = 0;
 
   for (const c of notes){
@@ -1238,15 +1283,11 @@ function vendorStart(){
     await vendorWrite(VENDOR_READ);
     S.vendor.timer = setInterval(() => {
       if (!S.vendor) return;
-      if (S.vendor.lastRes != null || ++S.vendor.tries > 20){
-        clearInterval(S.vendor.timer);
-        S.vendor.timer = 0;
-        if (S.vendor.lastRes == null)
-          logLine("Widerstandsstufe nicht im Hersteller-Frame gefunden.");
-        return;
-      }
+      // Stufe kann jederzeit an der Konsole geändert werden → dauerhaft nachfragen
+      if (S.vendor.lastRes == null && ++S.vendor.tries === 20)
+        logLine("Widerstandsstufe noch nicht im Hersteller-Frame gefunden (frage weiter).");
       vendorWrite(VENDOR_READ);
-    }, 1000);
+    }, 2000);
   }, 1500);
 }
 
@@ -1264,7 +1305,7 @@ async function vendorPing(){
     const writable = chars.filter(c => c.properties.write || c.properties.writeWithoutResponse);
     const w = writable.find(c => /fff2/i.test(c.uuid)) || writable[0];
     if (!w){ out.textContent = "Kein schreibbarer Characteristic in 0xFFF0."; return; }
-    S.vendor = { w, lastLog:0, lastRes:null, timer:0, tries:0 };
+    S.vendor = { w, lastLog:0, lastRes:null, timer:0, tries:0, lastFrame:null, lastDiff:0, diffs:0 };
   }
   const ok = await vendorWrite(VENDOR_PING);
   out.textContent = (ok ? "Ping gesendet an " : "Ping fehlgeschlagen an ") +
@@ -1302,6 +1343,18 @@ updateGoalUI();
 document.addEventListener("pointerdown", ensureAudio, { passive: true });
 document.querySelectorAll(".beepTest").forEach(b =>
   b.addEventListener("click", () => { ensureAudio(); beep(); toast("Signalton"); }));
+
+// Widerstand manuell setzen (Fallback): Tippen schaltet Auto → 1 … 16 → Auto
+try { const m = localStorage.getItem("rower.res.v1"); if (m) S.resManual = Number(m); } catch(e){}
+$("#resBox").addEventListener("click", () => {
+  S.resManual = S.resManual == null ? 1 : S.resManual >= 16 ? null : S.resManual + 1;
+  try {
+    if (S.resManual == null) localStorage.removeItem("rower.res.v1");
+    else localStorage.setItem("rower.res.v1", String(S.resManual));
+  } catch(e){}
+  toast(S.resManual == null ? "Widerstand: automatisch" : `Widerstand manuell: ${S.resManual}`);
+  render();
+});
 
 $("#connect").addEventListener("click", () => { goFullscreen(); connect(); });
 $("#connectAny").addEventListener("click", () => { goFullscreen(); connect({ any: true }); });
@@ -1374,7 +1427,7 @@ if (new URLSearchParams(location.search).has("demo")){
   $("#live").classList.add("on");
   S.connected = true;
   S.t0 = now();
-  S.res = 4;
+  S.res = 4; S.resVendor = true;
   let dist = 0;
 
   setInterval(() => {
@@ -1385,6 +1438,7 @@ if (new URLSearchParams(location.search).has("demo")){
     S.split = 118 + 9 * Math.sin(e / 21) + (Math.random() - .5) * .6;
     S.speed = 1800 / S.split;
     S.watts = 155 + 35 * Math.sin(e / 12) + Math.random() * 8;
+    S.wAvg = 155;
     S.hr = 141 + 7 * Math.sin(e / 28);
     S.kcal = Math.round(e * 0.13);
     dist += S.speed / 3.6 * 0.25;
