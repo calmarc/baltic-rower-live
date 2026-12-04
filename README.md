@@ -19,6 +19,7 @@ Läuft im Browser auf Android (Chrome) über Bluetooth LE — keine App, kein Ap
 | **Leistung (W)**, **Kalorien** | Instantaneous Power / Expended Energy |
 | **Widerstandsstufe** | Hersteller-Telegramm `f0 b2` (FTMS meldet hier nur konstant 1) |
 | **Puls** | Heart Rate — nur, wenn ein Brustgurt gekoppelt ist |
+| **Distanz-Ziel** | wählbar 100–500 m; Fortschritt unter der Distanz, Signalton beim Erreichen |
 | Split-/spm-Verlauf | aus den Live-Werten mitgeschnitten (letzte 3 min) |
 
 Technik: **Web Bluetooth** + Standard **FTMS** (`0x1826`), Characteristic **Rower Data `0x2AD1`**
@@ -83,14 +84,26 @@ dann `http://localhost:8000` öffnen.
 ## Bedienung
 
 1. Konsole einschalten.
-2. Seite öffnen → **Verbinden** → `ICONSOLE+…` wählen.
-3. Losrudern. Die Anzeige startet mit dem ersten Datenpaket.
-4. Zahnrad unten rechts: Diagnose, Vollbild, trennen.
+2. Seite öffnen → **Distanz-Ziel** wählen (`Aus`, 100, 200, 300, 400 oder 500 m).
+   Die Auswahl bleibt gespeichert.
+3. **Verbinden** → `ICONSOLE+…` wählen.
+4. Losrudern. Die Anzeige startet mit dem ersten Datenpaket. Unter der Distanz
+   steht der Fortschritt („noch 120 m von 400 m“); beim Erreichen ertönt ein
+   Signalton und das Handy vibriert kurz.
+5. Zahnrad unten rechts: Diagnose, Vollbild, trennen.
 
 - **Vorschau** auf dem Startbildschirm zeigt die Anzeige mit Fantasiewerten.
 - `?demo=1` in der URL macht dasselbe direkt.
 - Der Bildschirm bleibt via *Wake Lock* an (wenn der Browser es erlaubt).
 - **alle Geräte anzeigen**: falls die Konsole nicht in der Liste auftaucht.
+
+### Distanz-Ziel & Signalton
+
+- Das Ziel wird nur in der App gesetzt; die Konsole muss **kein** Programm kennen.
+- Der Ton wird beim ersten Tippen entsperrt (Android verlangt eine Nutzer-Geste).
+  Mit **Piep testen** auf dem Startbildschirm oder in der Diagnose prüfst du ihn.
+- Nach einem Reset der Distanz (neues Programm) ist das Ziel wieder scharf.
+- Das Ziel lässt sich auch während der Fahrt im Zahnrad-Menü ändern.
 
 ## Wenn keine Daten kommen
 
@@ -107,10 +120,11 @@ Typische Fälle:
 | Gerät erscheint nicht | Konsole an? Bluetooth an? Standort-Berechtigung für Chrome? „alle Geräte anzeigen“ |
 | Verbindung schlägt fehl | nRF Connect o. ä. **vollständig trennen/schliessen** — die Konsole erlaubt nur **eine** Verbindung gleichzeitig |
 | Verbindung bricht nach 1–2 s ab | Bluetooth am Natel einmal **aus- und wieder einschalten**, dann erneut verbinden. Nach einem abgebrochenen Versuch liefert Android sonst kurzzeitig eine leere Service-Liste aus dem Cache. |
-| „Kein FTMS-Service gefunden“ | Prüfe in der Diagnose die Zeile **Build**. Ab `2026-12-04 · Widerstand aus Hersteller-Frame` ist der 16-Bit-UUID-Bug behoben (vorher wurden `0x1826` usw. als Dezimalzahl verglichen). |
+| „Kein FTMS-Service gefunden“ | Prüfe in der Diagnose die Zeile **Build**. Seit dem Build `2026-12-04` ist der 16-Bit-UUID-Bug behoben (vorher wurden `0x1826` usw. als Dezimalzahl verglichen). |
 | verbunden, aber alles `--` | Konsole sendet nur `0xFFF0` → Abschnitt *Hersteller-Protokoll* → **Notify abonnieren** |
 | Split fehlt, Rest da | Pace ist 0 (Stillstand). Sobald du ziehst, kommt der Wert. |
 | Werte frieren ein | Konsole sendet nur während eines Programms → an der Konsole ein Programm starten bzw. losrudern |
+| Kein Signalton | Handy nicht stumm? Medien-Lautstärke oben? Einmal **Piep testen** tippen (entsperrt den Ton). |
 | Log wird gebraucht | Diagnose → **Log kopieren** |
 
 ## Hersteller-Protokoll (Reverse Engineering)

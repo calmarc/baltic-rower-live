@@ -62,6 +62,21 @@
     background:#161022;border:1px solid #3b2a55}
   .stat.res .lbl{color:#b6a1e0}
   .stat.res .val{color:#c4b5fd;font-weight:750;font-size:clamp(22px,6.4vh,48px)}
+  /* Distanz-Ziel */
+  .stat .goal{font-size:clamp(9px,1.5vh,12px);letter-spacing:.02em;color:var(--muted);
+    font-weight:600;white-space:nowrap;line-height:1.15}
+  .stat .goal.done{color:var(--ok)}
+  .stat.goalDone .val{color:var(--ok)}
+  .goalPick{display:flex;flex-direction:column;align-items:center;gap:7px}
+  .goalPick .lbl{font-size:clamp(9px,1.4vh,11px);letter-spacing:.16em;text-transform:uppercase;
+    color:var(--dim);font-weight:650}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .goalPick .chips{justify-content:center}
+  .chip{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--muted);
+    border-radius:999px;padding:7px 12px;font-size:clamp(11px,1.9vh,14px);font-weight:650;
+    cursor:pointer;line-height:1}
+  .chip.on{background:#0f2a25;border-color:#1f5a4d;color:#8ff5df}
+  .chip:active{transform:translateY(1px)}
 
   .dot{display:inline-block;width:.6em;height:.6em;border-radius:50%;background:var(--bad);
     vertical-align:middle;margin-right:.45em;box-shadow:0 0 0 0 rgba(52,211,153,.5)}
@@ -164,6 +179,8 @@
   @media (max-height:360px){
     .chartWrap{height:clamp(40px,14vh,70px)}
     .stat.res{padding:.05em .6em .15em}
+    #gate{gap:1.1vh;padding:12px}
+    .goalPick{gap:4px}
   }
 </style>
 </head>
@@ -175,9 +192,10 @@
       <span class="lbl">Zeit</span>
       <span class="val" id="vTime">0:00</span>
     </div>
-    <div class="stat" style="align-items:center">
+    <div class="stat" id="distStat" style="align-items:center">
       <span class="lbl">Distanz</span>
       <span class="val" id="vDist">0 m</span>
+      <span class="goal" id="vGoal"></span>
     </div>
     <div class="stat res">
       <span class="lbl">Widerstand</span>
@@ -223,12 +241,17 @@
   <div class="brand">cardiostrong · Baltic Rower Pro</div>
   <h1>Live-Anzeige</h1>
   <p class="sub">Verbinde dein Natel mit der Konsole und sieh Split, Schlagfrequenz und Puls in gross.</p>
+  <div class="goalPick">
+    <span class="lbl">Distanz-Ziel</span>
+    <div class="chips" data-goals></div>
+  </div>
   <button id="connect">Verbinden</button>
   <p class="err" id="errBox"></p>
   <p class="hint">Konsole einschalten · Bluetooth an · Gerät „ICONSOLE…“ wählen</p>
   <div class="row" style="justify-content:center">
     <button class="link" id="connectAny">alle Geräte anzeigen</button>
     <button class="link" id="diagBtn">Diagnose</button>
+    <button class="link beepTest">Piep testen</button>
     <button class="link" id="demoBtn">Vorschau</button>
   </div>
 </div>
@@ -239,6 +262,14 @@
     <section>
       <h3>Verbindung</h3>
       <div class="kv" id="diagInfo">nicht verbunden</div>
+    </section>
+    <section>
+      <h3>Distanz-Ziel</h3>
+      <div class="kv" style="margin-bottom:8px">Beim Erreichen der Distanz ertönt ein Signalton (Handy-Lautstärke beachten).</div>
+      <div class="chips" data-goals></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn beepTest">Piep testen</button>
+      </div>
     </section>
     <section>
       <h3>Services &amp; Characteristics</h3>
@@ -285,7 +316,9 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "2026-12-04 · Widerstand ohne Programmwechsel";
+const BUILD       = "2026-12-04 · Distanzziel & Widerstand";
+const GOALS       = [0, 100, 200, 300, 400, 500];   // 0 = aus
+const GOAL_KEY    = "rower.goal.v1";
 
 let connecting = false;   // läuft gerade ein (Neu-)Aufbau?
 
@@ -299,12 +332,19 @@ const S = {
   t0:0, useConsoleClock:false,
   elapsed:0, distance:0, speed:0, split:0, spm:0, strokes:0,
   watts:null, hr:null, kcal:null, res:null, resVendor:false,
+  goal:0, goalReached:false,
   vendor:null,
   lastFrame:0, lastSample:0, lastLog:0,
   frames:0, source:"",
 };
 const samples = [];       // {t, split, spm}
 const rawLog = [];
+
+// Zuletzt gewähltes Distanz-Ziel wiederherstellen
+try {
+  const g = parseInt(localStorage.getItem(GOAL_KEY) || "0", 10);
+  if (GOALS.includes(g)) S.goal = g;
+} catch(e){}
 
 /* ============ Helfer ============ */
 const fmtTime = s => {
@@ -340,6 +380,71 @@ function logLine(msg){
   rawLog.push(`${ts}  ${msg}`);
   if (rawLog.length > 240) rawLog.shift();
   if ($("#sheet").classList.contains("on")) $("#diagLog").textContent = rawLog.join("\n");
+}
+
+/* ============ Signalton & Distanz-Ziel ============ */
+let audioCtx = null;
+
+// Web Audio darf erst nach einer Nutzer-Geste starten. Diese Funktion wird bei
+// jedem Tippen aufgerufen und entsperrt den Ton still im Hintergrund.
+function ensureAudio(){
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(()=>{});
+  } catch(e){ audioCtx = null; }
+  return audioCtx;
+}
+
+async function beep(){
+  const ac = ensureAudio();
+  if (navigator.vibrate){
+    try { navigator.vibrate([180,110,180,110,320]); } catch(e){}
+  }
+  if (!ac) return;
+  if (ac.state === "suspended"){
+    try { await ac.resume(); } catch(e){}
+  }
+  const start = ac.currentTime + 0.04;
+  [880, 1180, 1560].forEach((f, i) => {
+    const at = start + i * 0.3;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(f, at);
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(0.32, at + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.22);
+    osc.connect(gain); gain.connect(ac.destination);
+    osc.start(at); osc.stop(at + 0.24);
+  });
+}
+
+function updateGoalUI(){
+  document.querySelectorAll("[data-goal]").forEach(b => {
+    const on = Number(b.dataset.goal) === S.goal;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+
+function setGoal(v){
+  S.goal = GOALS.includes(v) ? v : 0;
+  // Beim Umschalten mitten in der Fahrt nicht sofort lospiepen.
+  S.goalReached = S.goal > 0 && S.distance >= S.goal;
+  try { localStorage.setItem(GOAL_KEY, String(S.goal)); } catch(e){}
+  updateGoalUI();
+  render();
+  toast(S.goal ? `Distanz-Ziel: ${S.goal} m` : "Distanz-Ziel aus");
+}
+
+function checkGoal(){
+  if (!S.goal || S.goalReached) return;
+  if (S.distance + 0.5 >= S.goal){
+    S.goalReached = true;
+    logLine(`Ziel erreicht: ${Math.round(S.distance)} m / ${S.goal} m`);
+    toast(`Ziel erreicht: ${S.goal} m`);
+    beep();
+  }
 }
 
 /* ============ Parser ============ */
@@ -458,6 +563,7 @@ function applyMetrics(m){
   if (m.distance != null){
     if (S.distance > 0 && m.distance < S.distance - 50){
       S.distance = m.distance;                     // neues Programm / Reset
+      S.goalReached = false;
     } else {
       S.distance = Math.max(S.distance, m.distance);
     }
@@ -471,6 +577,8 @@ function applyMetrics(m){
   // FTMS meldet bei dieser Konsole offenbar nur einen Standardwert (1).
   // Sobald der Hersteller-Frame eine Stufe liefert, hat dieser Vorrang.
   if (m.res != null && !S.resVendor) S.res = m.res;
+
+  checkGoal();
 }
 
 /* ============ Rendering ============ */
@@ -498,6 +606,22 @@ function render(){
   setText("vStrokes", String(S.strokes || 0));
   $("#vKcal").innerHTML = setUnit("vKcal", S.kcal != null ? Math.round(S.kcal) : null, "kcal");
   setText("vRes", S.res == null ? "--" : String(Number.isInteger(S.res) ? S.res : S.res.toFixed(1)));
+
+  // Ziel-Fortschritt unter der Distanz
+  const goalEl = $("#vGoal"), distStat = $("#distStat");
+  if (S.goal){
+    const rem = S.goal - S.distance;
+    const done = S.goalReached || rem <= 0;
+    goalEl.textContent = done
+      ? `Ziel ${S.goal} m erreicht ✓`
+      : `noch ${Math.max(0, Math.ceil(rem))} m von ${S.goal} m`;
+    goalEl.classList.toggle("done", done);
+    distStat.classList.toggle("goalDone", done);
+  } else if (goalEl.textContent){
+    goalEl.textContent = "";
+    goalEl.classList.remove("done");
+    distStat.classList.remove("goalDone");
+  }
 
   const dot = $("#dot"), st = $("#vStatus");
   if (!S.connected) { dot.className = "dot"; st.textContent = "getrennt"; }
@@ -926,6 +1050,7 @@ function releaseDevice(){
 function resetSession(){
   vendorStop();
   S.resVendor = false;
+  S.goalReached = false;
   S.cp = null;
   S.feat = null;
   S.vendorChars = [];
@@ -1151,6 +1276,25 @@ async function vendorSubscribe(){
 function openSheet(){ $("#sheet").classList.add("on"); $("#diagLog").textContent = rawLog.join("\n") || "—"; }
 function closeSheet(){ $("#sheet").classList.remove("on"); }
 
+// Ziel-Chips (Startbildschirm + Diagnose) aufbauen
+document.querySelectorAll("[data-goals]").forEach(el => {
+  el.innerHTML = GOALS.map(v =>
+    `<button type="button" class="chip" data-goal="${v}" aria-pressed="false">${v ? v + " m" : "Aus"}</button>`
+  ).join("");
+  el.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-goal]");
+    if (!b) return;
+    ensureAudio();
+    setGoal(Number(b.dataset.goal));
+  });
+});
+updateGoalUI();
+
+// Ton bei der ersten Berührung entsperren
+document.addEventListener("pointerdown", ensureAudio, { passive: true });
+document.querySelectorAll(".beepTest").forEach(b =>
+  b.addEventListener("click", () => { ensureAudio(); beep(); toast("Signalton"); }));
+
 $("#connect").addEventListener("click", () => { goFullscreen(); connect(); });
 $("#connectAny").addEventListener("click", () => { goFullscreen(); connect({ any: true }); });
 $("#diagBtn").addEventListener("click", openSheet);
@@ -1239,11 +1383,13 @@ if (new URLSearchParams(location.search).has("demo")){
     S.distance = dist;
     S.strokes = Math.floor(e * S.spm / 60);
     S.lastFrame = now();
+    checkGoal();
   }, 250);
 }
 
 // für Konsole/Debugging
-window.__rower = { S, samples, parseRower, parseBike, parseFrame, matches16, applyMetrics };
+window.__rower = { S, samples, parseRower, parseBike, parseFrame, matches16, applyMetrics,
+  setGoal, checkGoal, beep };
 })();
 </script>
 </body>
