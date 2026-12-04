@@ -210,6 +210,10 @@
       <span class="lbl">Zeit</span>
       <span class="val" id="vTime">0:00</span>
     </div>
+    <div class="stat" style="align-items:center">
+      <span class="lbl">Schlagzahl</span>
+      <span class="val" id="vSpm">--</span>
+    </div>
     <div class="stat right">
       <span class="lbl">Status</span>
       <span class="val" style="font-size:clamp(11px,1.9vh,15px);font-weight:600;letter-spacing:.06em">
@@ -345,7 +349,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.07";
+const BUILD       = "v.08";
 const GOAL_KEY    = "rower.goal.v1";
 const GOAL_PRESETS = [0, 100, 200, 400, 500, 1000, 2000];   // 0 = aus
 const GOAL_STEP   = 50, GOAL_MIN = 50, GOAL_MAX = 5000;
@@ -659,6 +663,7 @@ function render(){
   const fresh = S.lastFrame && (t - S.lastFrame) < 3000;
 
   setText("vTime", fmtTime(S.elapsed));
+  setText("vSpm", fresh && S.spm ? String(Math.round(S.spm)) : "--");
 
   // Split (Hauptwert)
   const [sp, fr] = fmtSplit(S.split);
