@@ -356,7 +356,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.09";
+const BUILD       = "v.10";
 const GOAL_KEY    = "rower.goal.v1";
 const GOAL_PRESETS = [0, 100, 200, 400, 500, 1000, 2000];   // 0 = aus
 const GOAL_STEP   = 50, GOAL_MIN = 50, GOAL_MAX = 5000;
@@ -650,7 +650,16 @@ function applyMetrics(m){
   // Sobald der Hersteller-Frame eine Stufe liefert, hat dieser Vorrang.
   if (m.res != null && !S.resVendor) S.res = m.res;
 
+  // Referenzpunkt für Ø-Split: ab 7 s Fahrzeit (Anlauf nicht mitrechnen)
+  if (!S.avgRef && S.elapsed >= 7 && S.distance > 0) S.avgRef = { e: S.elapsed, d: S.distance };
+
   checkGoal();
+}
+
+// Ø-Split: Zeit und Distanz seit dem Referenzpunkt (sonst ab Start)
+function avgSplitOf(e, d, ref){
+  if (ref && d - ref.d > 20) return (e - ref.e) / (d - ref.d) * 500;
+  return d > 20 && e > 10 ? e / d * 500 : null;
 }
 
 /* ============ Rendering ============ */
@@ -679,7 +688,7 @@ function render(){
   setText("vSplit", sp);
   setText("vSplitFrac", fresh ? fr : "");
   $("#splitHero").classList.toggle("dim", !fresh || !S.split);
-  const avgSplit = S.distance > 20 && S.elapsed > 10 ? S.elapsed / S.distance * 500 : 0;
+  const avgSplit = avgSplitOf(S.elapsed, S.distance, S.avgRef) || 0;
   if (avgSplit){ const [a,b] = fmtSplit(avgSplit); setText("vSplitAvg", `Ø ${a}${b}`); }
   else setText("vSplitAvg", "");
 
@@ -1247,6 +1256,7 @@ function resetSession(){
   S.kcal = null;
   S.res = null;
   S.wSum = S.wN = S.wAvg = 0;
+  S.avgRef = null;
   S.frames = 0;
   samples.length = 0;
   wBuf.length = 0;
@@ -1493,6 +1503,7 @@ function sessSave(){
   if (!sess || sess.pts.length < 2) return;
   sess.dist = Math.round(S.distance);
   sess.elapsed = Math.round(S.elapsed);
+  sess.ref = S.avgRef;
   const list = loadSess().filter(x => x.id !== sess.id);
   list.push(sess);
   while (list.length > 30) list.shift();
@@ -1508,7 +1519,7 @@ function sessSummary(s){
   return {
     dist: s.dist || 0,
     el: s.elapsed || 0,
-    split: (s.dist || 0) > 20 ? (s.elapsed || 0) / s.dist * 500 : null,
+    split: avgSplitOf(s.elapsed || 0, s.dist || 0, s.ref),
     watt: avg(watts),
     hr: avg(hrs),
   };
