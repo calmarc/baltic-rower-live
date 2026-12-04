@@ -11,16 +11,16 @@ Läuft im Browser auf Android (Chrome) über Bluetooth LE — keine App, kein Ap
 
 | Feld | Quelle (FTMS Rower Data) |
 |---|---|
-| **Split /500 m** | Instantaneous Pace, direkt in Sekunden |
-| **Schlagfrequenz (spm)** | Stroke Rate (Rohwert ÷ 2) |
+| **Split /500 m** (gross) | Instantaneous Pace, direkt in Sekunden; Ø-Split darunter |
+| **Distanz / Noch** (gross) | Total Distance bzw. Restmeter bis zum Ziel, mit Fortschrittsbalken |
 | **Zeit** | Elapsed Time (Sekunden) |
-| **Distanz** | Total Distance (Meter) |
-| **Distanz / Noch** | Total Distance bzw. Restmeter bis zum Ziel (statt Schlagzahl) |
-| **Leistung (W)**, **Kalorien** | Instantaneous Power / Expended Energy |
+| **Leistung (W)**, **Ø Leistung**, **Kalorien** | Instantaneous Power / Expended Energy |
 | **Widerstandsstufe** | Hersteller-Telegramm `f0 b2` (FTMS meldet hier nur konstant 1) |
 | **Puls** | Heart Rate — nur, wenn ein Brustgurt gekoppelt ist |
-| **Distanz-Ziel** | wählbar 100–500 m; Fortschritt unter der Distanz, Signalton beim Erreichen |
-| Split-/spm-Verlauf | aus den Live-Werten mitgeschnitten (letzte 3 min) |
+| **Distanz-Ziel** | frei einstellbar (50 m Schritte, 50–5000 m, oder „Aus“); Signalton beim Erreichen |
+| Split-Verlauf | aus den Live-Werten mitgeschnitten (letzte 3 min) |
+
+Die Schlagfrequenz wird intern für *m pro Zug* gezählt, aber nicht mehr angezeigt.
 
 Technik: **Web Bluetooth** + Standard **FTMS** (`0x1826`), Characteristic **Rower Data `0x2AD1`**
 (fallback: *Indoor Bike Data* `0x2AD2`). Zusätzlich ist das Hersteller-Protokoll im Service
@@ -84,15 +84,18 @@ dann `http://localhost:8000` öffnen.
 ## Bedienung
 
 1. Konsole einschalten.
-2. Seite öffnen → **Distanz-Ziel** wählen (`Aus`, 100, 200, 300, 400 oder 500 m).
-   Die Auswahl bleibt gespeichert.
-3. **Verbinden** → `ICONSOLE+…` wählen.
-4. Losrudern. Die Anzeige startet mit dem ersten Datenpaket. Unter der Distanz
-   steht der Fortschritt („noch 120 m von 400 m“); beim Erreichen ertönt ein
-   Signalton und das Handy vibriert kurz.
-5. Zahnrad unten rechts: Diagnose, Vollbild, trennen.
+2. Seite öffnen → optional **Distanz-Ziel** mit −/+ einstellen (halten = schneller;
+   Schnellwahl 100, 200, 400, 500, 1000, 2000 m). Die Auswahl bleibt gespeichert.
+3. **Verbinden** tippen. Ist die Konsole schon bekannt, verbindet die App direkt,
+   ohne Gerätedialog. Sonst erscheint die Auswahl einmalig (`ICONSOLE+…`).
+   Wenn die Konsole gerade nicht erreichbar ist, sucht die App im Hintergrund weiter.
+4. Losrudern. Die grosse Kachel zeigt die Restdistanz („Noch bis Ziel“); beim Erreichen
+   ertönt ein Signalton und das Handy vibriert kurz.
+5. Ziel während der Fahrt: auf die Distanz-Kachel tippen.
+6. Zahnrad unten rechts: Diagnose, Vollbild, Signalton testen, trennen.
 
-- **Vorschau** auf dem Startbildschirm zeigt die Anzeige mit Fantasiewerten.
+- **Widerstand** oben: links tippen = −1, rechts tippen = +1, lang drücken = wieder automatisch.
+- **Vorschau** (in der Diagnose) zeigt die Anzeige mit Fantasiewerten.
 - `?demo=1` in der URL macht dasselbe direkt.
 - Der Bildschirm bleibt via *Wake Lock* an (wenn der Browser es erlaubt).
 - **alle Geräte anzeigen**: falls die Konsole nicht in der Liste auftaucht.
@@ -101,9 +104,9 @@ dann `http://localhost:8000` öffnen.
 
 - Das Ziel wird nur in der App gesetzt; die Konsole muss **kein** Programm kennen.
 - Der Ton wird beim ersten Tippen entsperrt (Android verlangt eine Nutzer-Geste).
-  Mit **Piep testen** auf dem Startbildschirm oder in der Diagnose prüfst du ihn.
+  Mit **Piep testen** in der Diagnose prüfst du ihn.
 - Nach einem Reset der Distanz (neues Programm) ist das Ziel wieder scharf.
-- Das Ziel lässt sich auch während der Fahrt im Zahnrad-Menü ändern.
+- Das Ziel lässt sich auch während der Fahrt ändern: auf die Distanz-Kachel tippen.
 
 ## Wenn keine Daten kommen
 

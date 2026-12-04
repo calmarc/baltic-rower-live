@@ -66,11 +66,14 @@
   .stat.res .src{font-size:clamp(8px,1.2vh,10px);letter-spacing:.12em;text-transform:uppercase;
     color:#7f6fa8;font-weight:600;line-height:1.1}
   .stat.res.est .val{opacity:.55}
-  /* Distanz-Ziel */
-  .stat .goal{font-size:clamp(9px,1.5vh,12px);letter-spacing:.02em;color:var(--muted);
-    font-weight:600;white-space:nowrap;line-height:1.15}
-  .stat .goal.done{color:var(--ok)}
-  .stat.goalDone .val{color:var(--ok)}
+  /* Distanz-Ziel (Stepper) */
+  .stepper{display:flex;align-items:center;gap:12px;justify-content:center}
+  .stepBtn{appearance:none;width:clamp(52px,9vh,68px);height:clamp(52px,9vh,68px);border-radius:16px;
+    border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:clamp(26px,4.5vh,36px);
+    font-weight:600;line-height:1;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+  .stepBtn:active{background:#16222f;transform:translateY(1px)}
+  .stepVal{min-width:6.5ch;text-align:center;font-size:clamp(30px,6vh,52px);font-weight:750;letter-spacing:-.02em;
+    color:#8ff5df;white-space:nowrap}
   .goalPick{display:flex;flex-direction:column;align-items:center;gap:7px}
   .goalPick .lbl{font-size:clamp(9px,1.4vh,11px);letter-spacing:.16em;text-transform:uppercase;
     color:var(--dim);font-weight:650}
@@ -84,7 +87,8 @@
 
   .bar{width:clamp(90px,22vw,220px);height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:3px;display:none}
   .bar i{display:block;height:100%;width:0;background:var(--split);border-radius:3px;transition:width .3s linear}
-  .stat.goalDone .bar i{background:var(--ok)}
+  .hero.done .bar i{background:var(--ok)}
+  #goalBar{width:min(70%,520px);height:8px;margin-top:clamp(6px,1.4vh,12px)}
   .hero .sub{margin-top:clamp(4px,1.2vh,10px);font-size:clamp(11px,2.4vh,19px);font-weight:600;color:var(--muted);
     letter-spacing:.02em;white-space:nowrap;min-height:1.2em}
   .hero .sub b{color:var(--fg);font-weight:700}
@@ -108,8 +112,10 @@
   .hero .unit{position:absolute;right:clamp(8px,1.8vmin,18px);bottom:clamp(6px,1.4vmin,14px);
     font-size:clamp(9px,1.5vh,13px);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:650}
   #splitHero .big,#splitHero .frac{color:var(--split)}
-  #spmHero .big{color:var(--spm)}
   .hero.dim .big,.hero.dim .frac{color:var(--dim);opacity:.5}
+  #distHero .big{color:var(--fg);font-size:clamp(48px,min(26vh,17vw),170px)}
+  #distHero.done .big{color:var(--ok)}
+  #distHero{cursor:pointer}
 
   /* Kachelreihe */
   .tiles{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,1.4vmin,14px)}
@@ -159,9 +165,11 @@
   .err{color:#fca5a5;font-size:clamp(11px,1.8vh,14px);max-width:44ch;line-height:1.45;margin:0;display:none}
 
   /* ---------- SHEET ---------- */
-  #sheet{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;
+  #sheet,#goalSheet{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;
     background:rgba(4,8,12,.92);backdrop-filter:blur(14px)}
-  #sheet.on{display:flex}
+  #sheet.on,#goalSheet.on{display:flex}
+  #goalSheet .sheetBody{justify-content:center;align-items:center;text-align:center}
+  #goalSheet .goalPick{gap:16px}
   .sheetHead{display:flex;align-items:center;justify-content:space-between;
     padding:max(12px,env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid var(--line)}
   .sheetHead b{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
@@ -191,6 +199,7 @@
     .stat.res{padding:.05em .6em .15em}
     #gate{gap:1.1vh;padding:12px}
     .goalPick{gap:4px}
+    .stepBtn{width:48px;height:48px}
   }
 </style>
 </head>
@@ -202,13 +211,7 @@
       <span class="lbl">Zeit</span>
       <span class="val" id="vTime">0:00</span>
     </div>
-    <div class="stat" id="distStat" style="align-items:center">
-      <span class="lbl">Distanz</span>
-      <span class="val" id="vDist">0 m</span>
-      <span class="goal" id="vGoal"></span>
-      <span class="bar" id="goalBar"><i id="goalFill"></i></span>
-    </div>
-    <div class="stat res" id="resBox" title="Tippen: Stufe manuell setzen">
+    <div class="stat res" id="resBox" title="Links tippen: −1 · rechts tippen: +1 · lang drücken: automatisch">
       <span class="lbl">Widerstand</span>
       <span class="val" id="vRes">--</span>
       <span class="src" id="vResSrc"></span>
@@ -228,23 +231,24 @@
     <div class="unit">/500 m</div>
   </div>
 
-  <div class="hero dim" id="spmHero">
-    <div class="cap">Schlagfrequenz</div>
-    <div class="num"><span class="big" id="vSpm">--</span></div>
-    <div class="sub" id="vStroke"></div>
-    <div class="unit">spm</div>
+  <div class="hero" id="distHero" role="button" tabindex="0" title="Tippen: Distanz-Ziel ändern">
+    <div class="cap" id="vDistCap">Distanz</div>
+    <div class="num"><span class="big" id="vDistBig">0</span><span class="frac" id="vDistFrac"></span></div>
+    <div class="sub" id="vDistSub"></div>
+    <span class="bar" id="goalBar"><i id="goalFill"></i></span>
+    <div class="unit">m</div>
   </div>
 
   <div class="tiles">
     <div class="tile" id="tWatt"><span class="lbl">Leistung</span><span class="val" id="vWatt">--<small>W</small></span></div>
+    <div class="tile"><span class="lbl">Ø Leistung</span><span class="val" id="vAvgW">--<small>W</small></span></div>
     <div class="tile" id="tHr"><span class="lbl">Puls</span><span class="val" id="vHr">--<small>bpm</small></span></div>
-    <div class="tile" id="tDist"><span class="lbl" id="vDistTileLbl">Distanz</span><span class="val" id="vDistTile">0<small>m</small></span></div>
     <div class="tile"><span class="lbl">Kalorien</span><span class="val" id="vKcal">--<small>kcal</small></span></div>
   </div>
 
   <div class="chartWrap">
     <canvas id="chart"></canvas>
-    <div class="legend"><span><i style="background:var(--split)"></i>Split</span><span><i style="background:var(--spm)"></i>spm</span></div>
+    <div class="legend"><span><i style="background:var(--split)"></i>Split</span></div>
     <div class="chartEmpty" id="chartEmpty">noch keine Daten</div>
   </div>
 </div>
@@ -254,20 +258,29 @@
 <div id="gate">
   <div class="brand">cardiostrong · Baltic Rower Pro</div>
   <h1>Live-Anzeige</h1>
-  <p class="sub">Verbinde dein Natel mit der Konsole und sieh Split, Schlagfrequenz und Puls in gross.</p>
+  <p class="sub">Konsole einschalten, dann Verbinden. Die Konsole wird beim nächsten Mal automatisch gefunden.</p>
   <div class="goalPick">
     <span class="lbl">Distanz-Ziel</span>
-    <div class="chips" data-goals></div>
+    <div class="goalBox" data-goals></div>
   </div>
   <button id="connect">Verbinden</button>
   <p class="err" id="errBox"></p>
   <p class="hint" id="autoMsg" style="display:none;color:var(--split)"></p>
-  <p class="hint">Konsole einschalten · Bluetooth an · Gerät „ICONSOLE…“ wählen</p>
   <div class="row" style="justify-content:center">
-    <button class="link" id="connectAny">alle Geräte anzeigen</button>
+    <button class="link" id="connectPick">anderes Gerät</button>
+    <button class="link" id="connectAny">alle Geräte</button>
     <button class="link" id="diagBtn">Diagnose</button>
-    <button class="link beepTest">Piep testen</button>
-    <button class="link" id="demoBtn">Vorschau</button>
+  </div>
+</div>
+
+<div id="goalSheet">
+  <div class="sheetHead"><b>Distanz-Ziel</b><button id="goalClose" aria-label="Schliessen">×</button></div>
+  <div class="sheetBody">
+    <div class="goalPick">
+      <div class="goalBox" data-goals></div>
+    </div>
+    <p class="hint" style="max-width:34ch">Halten zum schnellen Verstellen. „Aus“ schaltet das Ziel ab.</p>
+    <button class="btn primary" id="goalDone" style="padding:12px 36px;font-size:15px">Fertig</button>
   </div>
 </div>
 
@@ -279,11 +292,11 @@
       <div class="kv" id="diagInfo">nicht verbunden</div>
     </section>
     <section>
-      <h3>Distanz-Ziel</h3>
-      <div class="kv" style="margin-bottom:8px">Beim Erreichen der Distanz ertönt ein Signalton (Handy-Lautstärke beachten).</div>
-      <div class="chips" data-goals></div>
-      <div class="row" style="margin-top:10px">
+      <h3>Signalton &amp; Vorschau</h3>
+      <div class="kv" style="margin-bottom:8px">Beim Erreichen des Distanz-Ziels ertönt ein Signalton (Handy-Lautstärke beachten).</div>
+      <div class="row">
         <button class="btn beepTest">Piep testen</button>
+        <button class="btn" id="demoBtn">Vorschau</button>
       </div>
     </section>
     <section>
@@ -331,9 +344,10 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "2026-12-04 · Auto-Verbinden";
-const GOALS       = [0, 100, 200, 300, 400, 500];   // 0 = aus
+const BUILD       = "2026-12-04 · Schnell-Verbinden & Distanz-Stepper";
 const GOAL_KEY    = "rower.goal.v1";
+const GOAL_PRESETS = [0, 100, 200, 400, 500, 1000, 2000];   // 0 = aus
+const GOAL_STEP   = 50, GOAL_MIN = 50, GOAL_MAX = 5000;
 
 let connecting = false;   // läuft gerade ein (Neu-)Aufbau?
 
@@ -352,14 +366,9 @@ const S = {
   lastFrame:0, lastSample:0, lastLog:0,
   frames:0, source:"",
 };
-const samples = [];       // {t, split, spm}
+const samples = [];       // {t, split}
 const rawLog = [];
 
-// Zuletzt gewähltes Distanz-Ziel wiederherstellen
-try {
-  const g = parseInt(localStorage.getItem(GOAL_KEY) || "0", 10);
-  if (GOALS.includes(g)) S.goal = g;
-} catch(e){}
 
 /* ============ Helfer ============ */
 const fmtTime = s => {
@@ -368,10 +377,7 @@ const fmtTime = s => {
   return h ? `${h}:${String(m).padStart(2,"0")}:${String(ss).padStart(2,"0")}`
            : `${m}:${String(ss).padStart(2,"0")}`;
 };
-const fmtDist = m => {
-  const v = Math.max(0, Math.round(m));
-  return v.toLocaleString("de-CH").replace(/\u2019/g,"'") + " m";
-};
+const fmtNum = m => Math.max(0, Math.round(m)).toLocaleString("de-CH").replace(/\u2019/g,"'");
 const fmtSplit = s => {
   if (!s || !isFinite(s) || s <= 0) return ["--",""];
   const whole = Math.floor(s);
@@ -381,6 +387,14 @@ const fmtSplit = s => {
 const hex = u8 => [...u8].map(b => b.toString(16).padStart(2,"0")).join(" ");
 const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const normGoal = v => {
+  v = Number(v);
+  if (!isFinite(v)) return 0;
+  v = Math.round(v / GOAL_STEP) * GOAL_STEP;
+  return v <= 0 ? 0 : clamp(v, GOAL_MIN, GOAL_MAX);
+};
+// Zuletzt gewähltes Distanz-Ziel wiederherstellen
+try { S.goal = normGoal(localStorage.getItem(GOAL_KEY) || 0); } catch(e){}
 
 function toast(msg){
   const t = $("#toast");
@@ -434,22 +448,48 @@ async function beep(){
   });
 }
 
+// Alle Ziel-Bedienelemente (Startbildschirm, Ziel-Fenster) synchron halten
 function updateGoalUI(){
   document.querySelectorAll("[data-goal]").forEach(b => {
     const on = Number(b.dataset.goal) === S.goal;
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
+  document.querySelectorAll("[data-goalval]").forEach(el => {
+    el.textContent = S.goal ? `${S.goal} m` : "Aus";
+  });
+}
+
+// Stepper-Bedienung aufbauen (Schnellwahl-Chips + −/+)
+function buildGoalBox(el){
+  el.innerHTML =
+    `<div class="stepper">` +
+      `<button type="button" class="stepBtn" data-step="-1" aria-label="kürzer">−</button>` +
+      `<b class="stepVal" data-goalval></b>` +
+      `<button type="button" class="stepBtn" data-step="1" aria-label="länger">+</button>` +
+    `</div>` +
+    `<div class="chips">` +
+      GOAL_PRESETS.map(v =>
+        `<button type="button" class="chip" data-goal="${v}" aria-pressed="false">${v ? v + " m" : "Aus"}</button>`
+      ).join("") +
+    `</div>`;
 }
 
 function setGoal(v){
-  S.goal = GOALS.includes(v) ? v : 0;
+  S.goal = normGoal(v);
   // Beim Umschalten mitten in der Fahrt nicht sofort lospiepen.
   S.goalReached = S.goal > 0 && S.distance >= S.goal;
   try { localStorage.setItem(GOAL_KEY, String(S.goal)); } catch(e){}
   updateGoalUI();
   render();
-  toast(S.goal ? `Distanz-Ziel: ${S.goal} m` : "Distanz-Ziel aus");
+}
+
+// −/+ um eine Stufe; bei 50 m → aus, bei aus → 50 m
+function stepGoal(dir){
+  const g = S.goal;
+  const next = dir < 0 ? (g <= GOAL_MIN ? 0 : g - GOAL_STEP)
+                       : (g === 0 ? GOAL_MIN : Math.min(GOAL_MAX, g + GOAL_STEP));
+  setGoal(next);
 }
 
 function checkGoal(){
@@ -608,57 +648,48 @@ function render(){
   const fresh = S.lastFrame && (t - S.lastFrame) < 3000;
 
   setText("vTime", fmtTime(S.elapsed));
-  setText("vDist", fmtDist(S.distance));
 
+  // Split (Hauptwert)
   const [sp, fr] = fmtSplit(S.split);
   setText("vSplit", sp);
   setText("vSplitFrac", fresh ? fr : "");
   $("#splitHero").classList.toggle("dim", !fresh || !S.split);
+  const avgSplit = S.distance > 20 && S.elapsed > 10 ? S.elapsed / S.distance * 500 : 0;
+  if (avgSplit){ const [a,b] = fmtSplit(avgSplit); setText("vSplitAvg", `Ø ${a}${b}`); }
+  else setText("vSplitAvg", "");
 
-  const spm = fresh && S.spm ? String(Math.round(S.spm)) : "--";
-  setText("vSpm", spm);
-  $("#spmHero").classList.toggle("dim", !fresh || !S.spm);
-
-  $("#vWatt").innerHTML = setUnit("vWatt", fresh && S.watts != null ? Math.round(S.watts) : null, "W");
-  $("#vHr").innerHTML   = setUnit("vHr", fresh && S.hr ? Math.round(S.hr) : null, "bpm");
-  const distM = Math.max(0, Math.round(S.distance));
+  // Distanz bzw. Restdistanz bis zum Ziel (grosse Kachel)
+  const done = !!S.goal && (S.goalReached || S.distance >= S.goal);
+  const distHero = $("#distHero");
+  distHero.classList.toggle("done", done);
   if (S.goal){
     const rem = Math.max(0, Math.ceil(S.goal - S.distance));
-    setText("vDistTileLbl", rem <= 0 ? "Ziel" : "Noch");
-    $("#vDistTile").innerHTML = `${rem <= 0 ? "✓" : rem + '<small>m</small>'}`;
+    setText("vDistCap", done ? "Ziel erreicht ✓" : "Noch bis Ziel");
+    setText("vDistBig", done ? "0" : fmtNum(rem));
+    setText("vDistFrac", done ? "" : `/${fmtNum(S.goal)}`);
+    setText("vDistSub", `${fmtNum(S.distance)} m geschafft · ${Math.round(clamp(S.distance / S.goal * 100, 0, 100))} %`);
+    $("#goalBar").style.display = "block";
+    $("#goalFill").style.width = clamp(S.distance / S.goal * 100, 0, 100) + "%";
   } else {
-    setText("vDistTileLbl", "Ø Leistung");
-    $("#vDistTile").innerHTML = S.wAvg ? `${Math.round(S.wAvg)}<small>W</small>` : "--<small>W</small>";
+    setText("vDistCap", "Distanz");
+    setText("vDistBig", fmtNum(S.distance));
+    setText("vDistFrac", "");
+    setText("vDistSub", S.strokes > 3 && S.distance > 10
+      ? `${(S.distance / S.strokes).toFixed(1)} m pro Zug · ${S.strokes} Züge` : "Tippen: Distanz-Ziel setzen");
+    $("#goalBar").style.display = "none";
   }
+
+  // Tiles
+  $("#vWatt").innerHTML = setUnit("vWatt", fresh && S.watts != null ? Math.round(S.watts) : null, "W");
+  $("#vAvgW").innerHTML = setUnit("vAvgW", S.wAvg ? Math.round(S.wAvg) : null, "W");
+  $("#vHr").innerHTML   = setUnit("vHr", fresh && S.hr ? Math.round(S.hr) : null, "bpm");
   $("#vKcal").innerHTML = setUnit("vKcal", S.kcal != null ? Math.round(S.kcal) : null, "kcal");
+
+  // Widerstand
   const resShown = S.resManual != null ? S.resManual : S.res;
   setText("vRes", resShown == null ? "--" : String(Number.isInteger(resShown) ? resShown : resShown.toFixed(1)));
   setText("vResSrc", S.resManual != null ? "manuell" : S.resVendor ? "Konsole" : resShown != null && S.connected ? "unsicher" : "");
   $("#resBox").classList.toggle("est", S.resManual == null && !S.resVendor && resShown != null && S.connected);
-
-  // Durchschnitte
-  const avgSplit = S.distance > 20 && S.elapsed > 10 ? S.elapsed / S.distance * 500 : 0;
-  if (avgSplit){ const [a,b] = fmtSplit(avgSplit); setText("vSplitAvg", `Ø ${a}${b}`); }
-  else setText("vSplitAvg", "");
-  setText("vStroke", S.strokes > 3 && S.distance > 10 ? `${(S.distance / S.strokes).toFixed(1)} m pro Zug · ${S.strokes} Züge` : "");
-
-  // Ziel-Fortschritt unter der Distanz
-  $("#goalBar").style.display = S.goal ? "block" : "none";
-  $("#goalFill").style.width = S.goal ? clamp(S.distance / S.goal * 100, 0, 100) + "%" : "0";
-  const goalEl = $("#vGoal"), distStat = $("#distStat");
-  if (S.goal){
-    const rem = S.goal - S.distance;
-    const done = S.goalReached || rem <= 0;
-    goalEl.textContent = done
-      ? `Ziel ${S.goal} m erreicht ✓`
-      : `noch ${Math.max(0, Math.ceil(rem))} m von ${S.goal} m`;
-    goalEl.classList.toggle("done", done);
-    distStat.classList.toggle("goalDone", done);
-  } else if (goalEl.textContent){
-    goalEl.textContent = "";
-    goalEl.classList.remove("done");
-    distStat.classList.remove("goalDone");
-  }
 
   const dot = $("#dot"), st = $("#vStatus");
   if (!S.connected) { dot.className = "dot"; st.textContent = "getrennt"; }
@@ -674,9 +705,9 @@ function sample(){
   const t = now();
   if (!S.lastFrame || t - S.lastFrame > 5000) return;
   if (t - S.lastSample < 900) return;
-  if (!S.split && !S.spm) return;
+  if (!S.split) return;
   S.lastSample = t;
-  samples.push({ t, split: S.split || null, spm: S.spm || null });
+  samples.push({ t, split: S.split });
   if (samples.length > 900) samples.shift();
 }
 
@@ -708,7 +739,7 @@ function drawChart(){
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
   }
 
-  const has = samples.filter(s => s.split || s.spm);
+  const has = samples.filter(s => s.split);
   $("#chartEmpty").style.display = has.length > 1 ? "none" : "flex";
   if (has.length < 2) return;
 
@@ -719,7 +750,6 @@ function drawChart(){
   if (vis.length < 2) return;
 
   const splits = vis.map(s => s.split).filter(v => v > 0);
-  const spms   = vis.map(s => s.spm).filter(v => v > 0);
 
   function line(key, color, lo, hi, fill){
     const pts = vis.filter(s => s[key]).map(s => ({
@@ -755,10 +785,6 @@ function drawChart(){
     ctx.stroke();
   }
 
-  if (spms.length){
-    const lo = 0, hi = Math.max(...spms) * 1.25 + 2;
-    line("spm", "rgba(251,191,36,1)", lo, hi, false);
-  }
   if (splits.length){
     const lo = Math.min(...splits) * .92, hi = Math.max(...splits) * 1.06 + 1;
     line("split", "rgba(94,234,212,1)", lo, hi, true);
@@ -790,6 +816,16 @@ async function connect(opts = {}){
   autoOff = false; autoGen++;
   if (autoAbort){ try { autoAbort.abort(); } catch(e){} }
 
+  // 1) Bekannte Konsole direkt verbinden – ohne Gerätedialog (spart Klicks)
+  if (!opts.any && !opts.pick){
+    const known = await knownConsole();
+    if (known){
+      if (!(await attachUI(known, { auto:true }))) autoLoop();   // weiter suchen, bis sie funkt
+      return;
+    }
+  }
+
+  // 2) Sonst Gerätedialog (Chrome merkt sich das Gerät danach)
   const filters = opts.any ? null : [
     { services: [FTMS] },
     { namePrefix: "ICONSOLE" },
@@ -809,6 +845,14 @@ async function connect(opts = {}){
   }
 
   await attachUI(device);
+}
+
+// Zuletzt benutzte bzw. von Chrome freigegebene Konsole finden (ohne Dialog)
+async function knownConsole(){
+  if (S.device && isConsole(S.device)) return S.device;
+  if (!navigator.bluetooth.getDevices) return null;
+  try { return (await navigator.bluetooth.getDevices()).find(isConsole) || null; }
+  catch(e){ return null; }
 }
 
 // Verbindung zu einem Gerät aufbauen inkl. UI-Zustand. auto = ohne Nutzeraktion.
@@ -1401,39 +1445,75 @@ async function vendorSubscribe(){
 function openSheet(){ $("#sheet").classList.add("on"); $("#diagLog").textContent = rawLog.join("\n") || "—"; }
 function closeSheet(){ $("#sheet").classList.remove("on"); }
 
-// Ziel-Chips (Startbildschirm + Diagnose) aufbauen
-document.querySelectorAll("[data-goals]").forEach(el => {
-  el.innerHTML = GOALS.map(v =>
-    `<button type="button" class="chip" data-goal="${v}" aria-pressed="false">${v ? v + " m" : "Aus"}</button>`
-  ).join("");
-  el.addEventListener("click", ev => {
-    const b = ev.target.closest("[data-goal]");
-    if (!b) return;
-    ensureAudio();
-    setGoal(Number(b.dataset.goal));
-  });
-});
+// Distanz-Ziel: Stepper aufbauen (Startbildschirm + Ziel-Fenster)
+document.querySelectorAll("[data-goals]").forEach(buildGoalBox);
 updateGoalUI();
+
+// Schnellwahl-Chips: Klick direkt auf den Chip
+document.addEventListener("click", ev => {
+  const c = ev.target.closest(".goalBox [data-goal]");
+  if (!c) return;
+  ensureAudio();
+  setGoal(Number(c.dataset.goal));
+});
+
+// −/+ : beim Halten schnell weiterzählen
+let stepT = 0, stepI = 0;
+const stopStep = () => { clearTimeout(stepT); clearInterval(stepI); };
+document.addEventListener("pointerdown", ev => {
+  const b = ev.target.closest("[data-step]");
+  if (!b) return;
+  ensureAudio();
+  const dir = Number(b.dataset.step);
+  stopStep();
+  stepGoal(dir);
+  stepT = setTimeout(() => { stepI = setInterval(() => stepGoal(dir), 90); }, 380);
+});
+document.addEventListener("pointerup", stopStep);
+document.addEventListener("pointercancel", stopStep);
+
+// Ziel-Fenster: Tippen auf die Distanz-Kachel
+function openGoal(){ $("#goalSheet").classList.add("on"); }
+function closeGoal(){ $("#goalSheet").classList.remove("on"); }
+$("#distHero").addEventListener("click", openGoal);
+$("#distHero").addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") openGoal(); });
+$("#goalClose").addEventListener("click", closeGoal);
+$("#goalDone").addEventListener("click", closeGoal);
 
 // Ton bei der ersten Berührung entsperren
 document.addEventListener("pointerdown", ensureAudio, { passive: true });
 document.querySelectorAll(".beepTest").forEach(b =>
   b.addEventListener("click", () => { ensureAudio(); beep(); toast("Signalton"); }));
 
-// Widerstand manuell setzen (Fallback): Tippen schaltet Auto → 1 … 16 → Auto
+// Widerstand manuell (Fallback): links tippen −1, rechts +1, lang drücken → automatisch
 try { const m = localStorage.getItem("rower.res.v1"); if (m) S.resManual = Number(m); } catch(e){}
-$("#resBox").addEventListener("click", () => {
-  S.resManual = S.resManual == null ? 1 : S.resManual >= 16 ? null : S.resManual + 1;
+const resBox = $("#resBox");
+let resDown = 0;
+resBox.addEventListener("pointerdown", () => { resDown = now(); });
+resBox.addEventListener("pointerup", ev => {
+  if (!resDown) return;
+  const held = now() - resDown;
+  resDown = 0;
+  let v;
+  if (held > 600) v = null;                                   // lang drücken → Auto
+  else {
+    const r = resBox.getBoundingClientRect();
+    const left = ev.clientX < r.left + r.width / 2;
+    const base = S.resManual != null ? S.resManual : Math.round(S.res || 1);
+    v = clamp(base + (left ? -1 : 1), 1, 32);
+  }
+  S.resManual = v;
   try {
-    if (S.resManual == null) localStorage.removeItem("rower.res.v1");
-    else localStorage.setItem("rower.res.v1", String(S.resManual));
+    if (v == null) localStorage.removeItem("rower.res.v1");
+    else localStorage.setItem("rower.res.v1", String(v));
   } catch(e){}
-  toast(S.resManual == null ? "Widerstand: automatisch" : `Widerstand manuell: ${S.resManual}`);
+  toast(v == null ? "Widerstand: automatisch" : `Widerstand manuell: ${v}`);
   render();
 });
 
 // requestDevice braucht die frische Nutzergeste → zuerst connect(), erst danach Vollbild
 $("#connect").addEventListener("click", () => { connect(); goFullscreen(); });
+$("#connectPick").addEventListener("click", () => { connect({ pick: true }); goFullscreen(); });
 $("#connectAny").addEventListener("click", () => { connect({ any: true }); goFullscreen(); });
 // Vollbild nachholen, falls es beim Verbinden nicht ging
 document.addEventListener("pointerdown", () => {
