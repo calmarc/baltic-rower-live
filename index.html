@@ -1511,6 +1511,9 @@ $("#actDisconnect").addEventListener("click", () => {
 });
 
 function goFullscreen(){
+  // Als installierte App (Home-Bildschirm) ist das Manifest schon Vollbild –
+  // dann keinen Vollbild-Aufruf senden, sonst zeigt Chrome den Hinweis „zum Beenden ziehen“.
+  if (window.matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches) return;
   try {
     const el = document.documentElement;
     if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(()=>{});
