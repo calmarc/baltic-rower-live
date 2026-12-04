@@ -119,6 +119,9 @@
   .tile .val small{font-size:.55em;font-weight:600;color:var(--muted);margin-left:.15em}
   #tWatt .val{color:var(--watt)}
   #tHr .val{color:var(--hr)}
+  /* Leistung und Puls: die wichtigsten Werte im Vorbeifahren, gross */
+  #tWatt .val,#tHr .val{font-size:clamp(44px,min(17vh,10vw),140px);font-weight:750;line-height:1}
+  #tWatt .val small,#tHr .val small{font-size:.4em}
 
   /* Chart */
   .chartWrap{grid-column:1/-1;position:relative;height:clamp(48px,17vh,140px);
