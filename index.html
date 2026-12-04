@@ -334,7 +334,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.05";
+const BUILD       = "v.06";
 const GOAL_KEY    = "rower.goal.v1";
 const GOAL_PRESETS = [0, 100, 200, 400, 500, 1000, 2000];   // 0 = aus
 const GOAL_STEP   = 50, GOAL_MIN = 50, GOAL_MAX = 5000;
@@ -618,6 +618,7 @@ function applyMetrics(m){
 
   if (m.watts != null){
     S.watts = m.watts;
+    wBuf.push({ t, w: m.watts });
     if (m.watts > 0){ S.wSum = (S.wSum || 0) + m.watts; S.wN = (S.wN || 0) + 1; S.wAvg = S.wSum / S.wN; }
   }
   if (m.hr != null && m.hr > 0) S.hr = m.hr;
@@ -630,6 +631,14 @@ function applyMetrics(m){
 }
 
 /* ============ Rendering ============ */
+// Leistung gleitend über ~8 s (ca. 4 Züge) mitteln, sonst springt der Wert zwischen Zug und Rückführung
+const wBuf = [];
+function smoothWatts(){
+  const t = now(), cut = t - 8000;
+  while (wBuf.length && wBuf[0].t < cut) wBuf.shift();
+  if (!wBuf.length || t - wBuf[wBuf.length-1].t > 3000) return null;
+  return wBuf.reduce((a, b) => a + b.w, 0) / wBuf.length;
+}
 let renderDirty = true;
 const setText = (id, v) => { const el = document.getElementById(id); if (el && el.textContent !== v) el.textContent = v; };
 
@@ -670,7 +679,8 @@ function render(){
   }
 
   // Tiles
-  $("#vWatt").innerHTML = setUnit("vWatt", fresh && S.watts != null ? Math.round(S.watts) : null, "W");
+  const wSm = smoothWatts();
+  $("#vWatt").innerHTML = setUnit("vWatt", fresh && wSm != null ? Math.round(wSm) : null, "W");
   $("#vAvgW").innerHTML = setUnit("vAvgW", S.wAvg ? Math.round(S.wAvg) : null, "W");
   $("#vHr").innerHTML   = setUnit("vHr", fresh && S.hr ? Math.round(S.hr) : null, "bpm");
 
@@ -1214,6 +1224,7 @@ function resetSession(){
   S.wSum = S.wN = S.wAvg = 0;
   S.frames = 0;
   samples.length = 0;
+  wBuf.length = 0;
 }
 
 function cleanup(){
@@ -1569,6 +1580,7 @@ if (new URLSearchParams(location.search).has("demo")){
     S.split = 118 + 9 * Math.sin(e / 21) + (Math.random() - .5) * .6;
     S.speed = 1800 / S.split;
     S.watts = 155 + 35 * Math.sin(e / 12) + Math.random() * 8;
+    wBuf.push({ t, w: S.watts });
     S.wAvg = 155;
     S.hr = 141 + 7 * Math.sin(e / 28);
     S.kcal = Math.round(e * 0.13);
