@@ -111,7 +111,7 @@
   #distHero{cursor:pointer}
 
   /* Kachelreihe */
-  .tiles{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,1.4vmin,14px)}
+  .tiles{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(6px,1.4vmin,14px)}
   .tile{background:var(--panel);border:1px solid var(--line-soft);border-radius:clamp(8px,1.2vmin,12px);
     padding:clamp(5px,1.1vmin,12px) clamp(7px,1.4vmin,14px);display:flex;flex-direction:column;gap:.15vh;min-width:0}
   .tile .lbl{font-size:clamp(10px,1.8vh,15px);letter-spacing:.13em;text-transform:uppercase;color:var(--dim);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -233,7 +233,6 @@
     <div class="tile" id="tWatt"><span class="lbl">Leistung</span><span class="val" id="vWatt">--<small>W</small></span></div>
     <div class="tile"><span class="lbl">Ø Leistung</span><span class="val" id="vAvgW">--<small>W</small></span></div>
     <div class="tile" id="tHr"><span class="lbl">Puls</span><span class="val" id="vHr">--<small>bpm</small></span></div>
-    <div class="tile"><span class="lbl">Kalorien</span><span class="val" id="vKcal">--<small>kcal</small></span></div>
   </div>
 
   <div class="chartWrap">
@@ -335,7 +334,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.04";
+const BUILD       = "v.05";
 const GOAL_KEY    = "rower.goal.v1";
 const GOAL_PRESETS = [0, 100, 200, 400, 500, 1000, 2000];   // 0 = aus
 const GOAL_STEP   = 50, GOAL_MIN = 50, GOAL_MAX = 5000;
@@ -674,7 +673,6 @@ function render(){
   $("#vWatt").innerHTML = setUnit("vWatt", fresh && S.watts != null ? Math.round(S.watts) : null, "W");
   $("#vAvgW").innerHTML = setUnit("vAvgW", S.wAvg ? Math.round(S.wAvg) : null, "W");
   $("#vHr").innerHTML   = setUnit("vHr", fresh && S.hr ? Math.round(S.hr) : null, "bpm");
-  $("#vKcal").innerHTML = setUnit("vKcal", S.kcal != null ? Math.round(S.kcal) : null, "kcal");
 
 
   const dot = $("#dot"), st = $("#vStatus");
