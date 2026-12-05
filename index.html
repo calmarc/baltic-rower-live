@@ -370,7 +370,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.26";
+const BUILD       = "v.27";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Intervall-Presets: work/rest in Sekunden, rounds = Anzahl Runden
@@ -517,6 +517,12 @@ function buildGoalBox(el){
 
 function setGoal(v){
   S.goal = normGoal(v);
+  // Distanz-Ziel und Intervall schließen sich aus: ein Ziel schaltet das Intervall ab
+  if (S.goal > 0 && S.ivKey !== "off"){
+    S.ivKey = "off"; S.ivStart = 0; ivLast = -1;
+    try { localStorage.setItem(IV_KEY, "off"); } catch(e){}
+    updateIvUI();
+  }
   // Beim Umschalten mitten in der Fahrt nicht sofort lospiepen.
   S.goalReached = S.goal > 0 && S.distance >= S.goal;
   try { localStorage.setItem(GOAL_KEY, String(S.goal)); } catch(e){}
@@ -1821,6 +1827,7 @@ document.querySelectorAll("[data-ivs]").forEach(el => {
     `</div>`;
 });
 function setIv(key){
+  if (key !== "off" && S.goal) setGoal(0);           // ein Intervall schaltet das Distanz-Ziel ab
   S.ivKey = key;
   S.ivStart = 0; ivLast = -1;
   try { localStorage.setItem(IV_KEY, key); } catch(e){}
