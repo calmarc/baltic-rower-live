@@ -91,6 +91,9 @@
   .dot.lost{background:var(--bad);animation:blink 1s steps(2,start) infinite}
   @keyframes blink{50%{opacity:.15}}
   .alarm{animation:alarmBlink 1s steps(2,start) infinite}
+  .ivBox{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:6px}
+  #tTime[data-phase="work"] .val{color:var(--ok)}
+  #tTime[data-phase="rest"] .val{color:var(--spm)}
   @keyframes alarmBlink{0%{box-shadow:inset 0 0 0 3px var(--bad)}50%{box-shadow:inset 0 0 0 3px transparent}}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.45)}70%{box-shadow:0 0 0 .55em rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
   .statusTxt{font-size:clamp(9px,1.6vh,13px);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
@@ -254,7 +257,7 @@
   </div>
 
   <div class="tiles">
-    <div class="tile" id="tTime" title="Tippen: Zeit & Werte auf 0 (Distanz bleibt)" style="cursor:pointer"><span class="lbl">Zeit</span><span class="val" id="vTime">0:00</span><span class="lbl" id="vAct" style="letter-spacing:.04em"></span></div>
+    <div class="tile" id="tTime" title="Tippen: Zeit & Werte auf 0 (Distanz bleibt)" style="cursor:pointer"><span class="lbl" id="vTimeLbl">Zeit</span><span class="val" id="vTime">0:00</span><span class="lbl" id="vAct" style="letter-spacing:.04em"></span></div>
     <div class="tile" id="tHr"><span class="lbl" id="vHrLbl">Puls</span><span class="val" id="vHr">--<small>bpm</small></span></div>
   </div>
 
@@ -297,6 +300,7 @@
   <div class="sheetBody">
     <div class="goalPick">
       <div class="goalBox" data-goals></div>
+      <div class="ivBox" data-ivs></div>
     </div>
     <p class="hint" style="max-width:34ch">Halten zum schnellen Verstellen. „Aus“ schaltet das Ziel ab.</p>
     <button class="btn primary" id="goalDone" style="padding:12px 36px;font-size:15px">Fertig</button>
@@ -365,8 +369,15 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.21";
+const BUILD       = "v.22";
 const GOAL_KEY    = "rower.goal.v1";
+const IV_KEY      = "rower.interval.v1";
+// Intervall-Presets: work/rest in Sekunden, rounds = Anzahl Runden
+const IV_PRESETS = [
+  { key: "off",      label: "Aus" },
+  { key: "tabata",   label: "Tabata 20/10 ×8", work: 20, rest: 10, rounds: 8 },
+  { key: "30-30",    label: "30/30 ×10",       work: 30, rest: 30, rounds: 10 },
+];
 const GOAL_PRESETS = [0, 100, 200, 400, 500, 1000, 2000];   // 0 = aus
 const GOAL_STEP   = 50, GOAL_MIN = 50, GOAL_MAX = 5000;
 
@@ -416,6 +427,9 @@ const normGoal = v => {
 };
 // Zuletzt gewähltes Distanz-Ziel wiederherstellen
 try { S.goal = normGoal(localStorage.getItem(GOAL_KEY) || 0); } catch(e){}
+try { S.ivKey = localStorage.getItem(IV_KEY) || "off"; } catch(e){ S.ivKey = "off"; }
+S.ivStart = 0;                 // Startzeit des Intervalls (erster Zug)
+let ivLast = -1;               // letzte erkannte Phase (für den Signalton)
 
 function toast(msg){
   const t = $("#toast");
@@ -714,7 +728,25 @@ function render(){
   const t = now();
   const fresh = S.lastFrame && (t - S.lastFrame) < 3000;
 
-  setText("vTime", fmtTime(S.elapsed));
+  // Intervall: sobald der erste Zug kommt, läuft der Countdown
+  if (!S.ivStart && ivCfg().work && S.spm > 0) S.ivStart = t;
+  const iv = ivState(t);
+  const tt = $("#tTime");
+  if (iv && iv.done){
+    setText("vTimeLbl", "Intervall fertig");
+    setText("vTime", fmtTime(S.elapsed));
+    tt.removeAttribute("data-phase");
+  } else if (iv){
+    setText("vTimeLbl", `${iv.work ? "Arbeit" : "Pause"} · ${iv.round}/${iv.rounds}`);
+    setText("vTime", fmtTime(iv.left));
+    tt.dataset.phase = iv.work ? "work" : "rest";
+    const key = iv.round * 2 + (iv.work ? 1 : 0);
+    if (key !== ivLast){ ivLast = key; beep(); }
+  } else {
+    setText("vTimeLbl", "Zeit");
+    setText("vTime", fmtTime(S.elapsed));
+    tt.removeAttribute("data-phase");
+  }
   setText("vSpm", fresh && S.spm ? String(Math.round(S.spm)) : "--");
   $("#spmHero").classList.toggle("dim", !fresh || !S.spm);
   setText("vStroke", S.strokes > 3 && S.distance > 10 ? `${(S.distance / S.strokes).toFixed(1)} m pro Zug` : "");
@@ -1315,6 +1347,7 @@ function resetSession(){
   S.lastStrokeAt = 0;
   S.lastSample = 0;
   S.elapsed = 0;
+  S.ivStart = 0; ivLast = -1;
   S.consoleEl = S.timeOff = 0;
   S.rawStrokes = S.strokeOff = 0;
   S.rawDist = S.distOff = 0;
@@ -1345,6 +1378,7 @@ function resetTrip(){
   S.strokeOff = S.rawStrokes || 0;
   S.distOff = S.rawDist || 0;
   S.elapsed = 0; S.t0 = 0;
+  S.ivStart = 0; ivLast = -1;
   S.distance = 0; S.goalReached = false;
   S.activeT = 0; S.lastAct = 0;
   S.avgRef = null;                                   // Ø-Split wird ab Start neu berechnet
@@ -1766,6 +1800,49 @@ $("#histBody").addEventListener("click", ev => {
 /* ============ UI ============ */
 function openSheet(){ $("#sheet").classList.add("on"); $("#diagLog").textContent = rawLog.join("\n") || "—"; }
 function closeSheet(){ $("#sheet").classList.remove("on"); }
+
+// Intervall-Auswahl (im Ziel-Fenster)
+function ivCfg(){ return IV_PRESETS.find(p => p.key === S.ivKey) || IV_PRESETS[0]; }
+function updateIvUI(){
+  document.querySelectorAll("[data-iv]").forEach(b => {
+    const on = b.dataset.iv === S.ivKey;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+document.querySelectorAll("[data-ivs]").forEach(el => {
+  el.innerHTML = `<div class="kv">Intervall</div><div class="chips">` +
+    IV_PRESETS.map(p => `<button type="button" class="chip" data-iv="${p.key}" aria-pressed="false">${p.label}</button>`).join("") +
+    `</div>`;
+});
+function setIv(key){
+  S.ivKey = key;
+  S.ivStart = 0; ivLast = -1;
+  try { localStorage.setItem(IV_KEY, key); } catch(e){}
+  updateIvUI();
+  render();
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-iv]");
+  if (!b) return;
+  ensureAudio();
+  setIv(b.dataset.iv);
+});
+updateIvUI();
+
+// Aktuelle Intervall-Phase: null = kein Intervall, sonst Phase/Runde/Restsekunden
+function ivState(t){
+  const c = ivCfg();
+  if (!c.work || !S.ivStart) return null;
+  const cyc = (c.work + c.rest) * 1000;
+  const el = t - S.ivStart;
+  const r = Math.floor(el / cyc);
+  if (r >= c.rounds) return { done: true, rounds: c.rounds };
+  const w = el - r * cyc;
+  const work = w < c.work * 1000;
+  const left = Math.ceil(((work ? c.work * 1000 : cyc) - w) / 1000);
+  return { done: false, work, round: r + 1, rounds: c.rounds, left };
+}
 
 // Distanz-Ziel: Stepper aufbauen (Startbildschirm + Ziel-Fenster)
 document.querySelectorAll("[data-goals]").forEach(buildGoalBox);
