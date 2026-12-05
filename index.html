@@ -106,7 +106,7 @@
   .hero .unit{position:absolute;right:clamp(8px,1.8vmin,18px);bottom:clamp(6px,1.4vmin,14px);
     font-size:clamp(9px,1.5vh,13px);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:650}
   #splitHero .big,#splitHero .frac{color:var(--split)}
-  #splitHero .frac{opacity:.9;font-size:clamp(28px,13vh,84px);font-weight:750}   /* Zehntel gut lesbar */
+  #splitHero .frac{opacity:.9;font-size:clamp(22px,6.5vh,46px);font-weight:750}   /* Zehntel gut lesbar, passt in die Spalte */
   .hero.dim .big,.hero.dim .frac{color:var(--dim);opacity:.5}
   #distHero .big{color:var(--fg);font-size:clamp(40px,min(15vh,10vw),96px)}
   #distHero .frac{font-size:clamp(20px,6vh,44px)}
@@ -363,7 +363,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.15";
+const BUILD       = "v.16";
 const GOAL_KEY    = "rower.goal.v1";
 const GOAL_PRESETS = [0, 100, 200, 400, 500, 1000, 2000];   // 0 = aus
 const GOAL_STEP   = 50, GOAL_MIN = 50, GOAL_MAX = 5000;
