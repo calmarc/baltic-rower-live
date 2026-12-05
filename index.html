@@ -365,7 +365,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.20";
+const BUILD       = "v.21";
 const GOAL_KEY    = "rower.goal.v1";
 const GOAL_PRESETS = [0, 100, 200, 400, 500, 1000, 2000];   // 0 = aus
 const GOAL_STEP   = 50, GOAL_MIN = 50, GOAL_MAX = 5000;
@@ -1663,7 +1663,7 @@ function renderHistDetail(id){
     `${fmtNum(m.dist)} m in ${fmtTime(m.el)} · Ø ${a}${b} /500 m · Ø ${m.watt != null ? Math.round(m.watt) : "--"} W · Ø Puls ${m.hr != null ? Math.round(m.hr) : "--"} bpm</div>` +
     `<div class="kv">Puls-Zonen: Z1 ${fmtTime(m.zones[0])} · Z2 ${fmtTime(m.zones[1])} · Z3 ${fmtTime(m.zones[2])}</div>` +
     `<canvas id="histChart"></canvas>` +
-    `<div class="kv">Grün: Split (oben = schneller) · Pink: Watt · Rot: Puls. Jede Linie hat ihre eigene Skala.</div>`;
+    `<div class="kv">Grün: Split (oben = schneller) · Pink: Watt · Rot: Puls. Die Zahlen am Rand zeigen den Bereich jeder Linie (Min/Max).</div>`;
   drawHist(s.pts);
 }
 
@@ -1682,13 +1682,16 @@ function drawHist(pts){
   if (pts.length < 2) return;
   const tMax = Math.max(1, pts[pts.length - 1][0]);
   const x = t => 6 + t / tMax * (W - 12);
-  // [Index in pts, Farbe, oben = kleiner Wert?]
-  // Split: kleiner Wert (schneller) = oben → nicht invertieren
+  const PAD_T = 8, PAD_B = 26;                       // Platz oben und unten für die Skala
+  const y = f => PAD_T + f * (H - PAD_T - PAD_B);
+  // [Index in pts, Farbe, oben = kleiner Wert?]  Split: kleiner Wert (schneller) = oben
   const series = [[1, "#5eead4", false], [2, "#f472b6", false], [3, "#fb7185", false]];
+  const range = {};
   for (const [idx, col, invert] of series){
     const vals = pts.map(p => p[idx]).filter(v => v != null && v > 0);
     if (vals.length < 2) continue;
     const lo = Math.min(...vals), hi = Math.max(...vals), span = (hi - lo) || 1;
+    range[idx] = { lo, hi };
     g.beginPath();
     let first = true;
     for (const p of pts){
@@ -1696,7 +1699,7 @@ function drawHist(pts){
       if (v == null || v <= 0){ first = true; continue; }
       let f = (v - lo) / span;
       if (invert) f = 1 - f;
-      const px = x(p[0]), py = 8 + f * (H - 16);
+      const px = x(p[0]), py = y(f);
       if (first) g.moveTo(px, py); else g.lineTo(px, py);
       first = false;
     }
@@ -1705,6 +1708,40 @@ function drawHist(pts){
     g.lineJoin = "round";
     g.stroke();
   }
+
+  // Skala: Min/Max je Linie in ihrer Farbe, Zeitachse unten
+  g.font = "600 11px system-ui, sans-serif";
+  g.textAlign = "left"; g.textBaseline = "top";
+  if (range[1]){
+    const [a1, b1] = fmtSplit(range[1].lo), [a2, b2] = fmtSplit(range[1].hi);
+    g.fillStyle = "#5eead4";
+    g.fillText(`${a1}${b1}`, 6, 0);                  // schnellster Split oben links
+    g.textBaseline = "bottom";
+    g.fillText(`${a2}${b2}`, 6, H - PAD_B - 2);      // langsamster Split unten links
+    g.textBaseline = "top";
+  }
+  g.textAlign = "right";
+  const rightLbl = (idx, unit, col, top, bottom) => {
+    const rg = range[idx]; if (!rg) return;
+    g.fillStyle = col;
+    g.textBaseline = "top";    g.fillText(`${Math.round(rg.hi)} ${unit}`, W - 6, top);
+    g.textBaseline = "bottom"; g.fillText(`${Math.round(rg.lo)} ${unit}`, W - 6, H - PAD_B - 2 - bottom);
+  };
+  rightLbl(2, "W", "#f472b6", 0, 0);
+  rightLbl(3, "bpm", "#fb7185", 14, 14);
+
+  // Zeitachse: ca. 4 Marken
+  const raw = tMax / 4;
+  const step = raw <= 60 ? 60 : Math.ceil(raw / 60) * 60;
+  g.font = "500 10px system-ui, sans-serif";
+  g.fillStyle = "rgba(124,144,164,.9)";
+  g.textBaseline = "bottom"; g.textAlign = "center";
+  for (let tt = step; tt < tMax; tt += step){
+    g.fillText(fmtTime(tt), x(tt), H - 2);
+    g.fillRect(x(tt), H - PAD_B, 1, 4);
+  }
+  g.textAlign = "left";
+  g.fillText("0:00", 6, H - 2);
 }
 
 function openHist(){
