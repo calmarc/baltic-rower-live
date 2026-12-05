@@ -369,7 +369,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.22";
+const BUILD       = "v.23";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Intervall-Presets: work/rest in Sekunden, rounds = Anzahl Runden
@@ -377,6 +377,10 @@ const IV_PRESETS = [
   { key: "off",      label: "Aus" },
   { key: "tabata",   label: "Tabata 20/10 ×8", work: 20, rest: 10, rounds: 8 },
   { key: "30-30",    label: "30/30 ×10",       work: 30, rest: 30, rounds: 10 },
+  { key: "15-15",    label: "15/15 ×12",       work: 15, rest: 15, rounds: 12 },
+  { key: "sprint",   label: "Sprint 10/50 ×6", work: 10, rest: 50, rounds: 6 },
+  { key: "1-1",      label: "1/1 min ×8",      work: 60, rest: 60, rounds: 8 },
+  { key: "4-2",      label: "4/2 min ×4",      work: 240, rest: 120, rounds: 4 },
 ];
 const GOAL_PRESETS = [0, 100, 200, 400, 500, 1000, 2000];   // 0 = aus
 const GOAL_STEP   = 50, GOAL_MIN = 50, GOAL_MAX = 5000;
