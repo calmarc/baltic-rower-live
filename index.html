@@ -90,7 +90,7 @@
   .dot.stale{background:var(--warn);animation:none}
   .dot.lost{background:var(--bad);animation:blink 1s steps(2,start) infinite}
   @keyframes blink{50%{opacity:.15}}
-  .tile.alarm{animation:alarmBlink 1s steps(2,start) infinite}
+  .alarm{animation:alarmBlink 1s steps(2,start) infinite}
   @keyframes alarmBlink{0%{box-shadow:inset 0 0 0 3px var(--bad)}50%{box-shadow:inset 0 0 0 3px transparent}}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.45)}70%{box-shadow:0 0 0 .55em rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
   .statusTxt{font-size:clamp(9px,1.6vh,13px);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
@@ -365,7 +365,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.19";
+const BUILD       = "v.20";
 const GOAL_KEY    = "rower.goal.v1";
 const GOAL_PRESETS = [0, 100, 200, 400, 500, 1000, 2000];   // 0 = aus
 const GOAL_STEP   = 50, GOAL_MIN = 50, GOAL_MAX = 5000;
@@ -734,6 +734,7 @@ function render(){
   const done = !!S.goal && (S.goalReached || S.distance >= S.goal);
   const distHero = $("#distHero");
   distHero.classList.toggle("done", done);
+  distHero.classList.toggle("alarm", done);          // Ziel erreicht: Rand blinkt rot
   if (S.goal){
     const rem = Math.max(0, Math.ceil(S.goal - S.distance));
     setText("vDistCap", done ? "Ziel erreicht ✓" : "Distanz");
@@ -760,9 +761,6 @@ function render(){
   $("#vHr").innerHTML = setUnit("vHr", hrV, "bpm");
   $("#vHr").style.color = zone == null ? "" : zone === 1 ? "#34d399" : zone === 2 ? "#fbbf24" : "#f87171";
   setText("vHrLbl", zone ? `Puls · Zone ${zone}` : "Puls");
-  // Zeit steht (seit 8 s kein Zug, aber schon gefahren): Zeit-Kachel blinkt rot
-  const stopped = S.elapsed > 0 && (!S.lastStrokeAt || t - S.lastStrokeAt > 8000);
-  $("#tTime").classList.toggle("alarm", stopped);
 
 
   const dot = $("#dot"), st = $("#vStatus");
