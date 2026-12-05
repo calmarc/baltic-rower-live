@@ -90,7 +90,7 @@
   .dot.stale{background:var(--warn);animation:none}
   .dot.lost{background:var(--bad);animation:blink 1s steps(2,start) infinite}
   @keyframes blink{50%{opacity:.15}}
-  .alarm{animation:alarmBlink 1s steps(2,start) infinite}
+  .tile.alarm{animation:alarmBlink 1s steps(2,start) infinite}
   @keyframes alarmBlink{0%{box-shadow:inset 0 0 0 3px var(--bad)}50%{box-shadow:inset 0 0 0 3px transparent}}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.45)}70%{box-shadow:0 0 0 .55em rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
   .statusTxt{font-size:clamp(9px,1.6vh,13px);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
@@ -365,7 +365,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.18";
+const BUILD       = "v.19";
 const GOAL_KEY    = "rower.goal.v1";
 const GOAL_PRESETS = [0, 100, 200, 400, 500, 1000, 2000];   // 0 = aus
 const GOAL_STEP   = 50, GOAL_MIN = 50, GOAL_MAX = 5000;
@@ -706,19 +706,7 @@ function smoothSplit(){
   const v = spBuf.reduce((a, b) => a + b.v, 0) / spBuf.length;
   return v > 0.05 ? 500 / v : 0;
 }
-// Zielbereiche für den Alarm (Rand blinkt, wenn der Wert länger als 8 s außerhalb liegt)
-const HR_TARGET  = [120, 150];
-const SPM_TARGET = [20, 26];
 const ZONE_HR   = [120, 150];          // Pulszonen 1/2/3 (Grenzen)
-const alarmSince = { hr: 0, spm: 0 };
-function checkAlarm(key, sel, val, range, t){
-  const el = $(sel);
-  if (!el) return;
-  const out = val != null && (val < range[0] || val > range[1]);
-  if (!out){ alarmSince[key] = 0; el.classList.remove("alarm"); return; }
-  if (!alarmSince[key]) alarmSince[key] = t;
-  el.classList.toggle("alarm", t - alarmSince[key] > 8000);
-}
 let renderDirty = true;
 const setText = (id, v) => { const el = document.getElementById(id); if (el && el.textContent !== v) el.textContent = v; };
 
@@ -772,8 +760,9 @@ function render(){
   $("#vHr").innerHTML = setUnit("vHr", hrV, "bpm");
   $("#vHr").style.color = zone == null ? "" : zone === 1 ? "#34d399" : zone === 2 ? "#fbbf24" : "#f87171";
   setText("vHrLbl", zone ? `Puls · Zone ${zone}` : "Puls");
-  checkAlarm("hr", "#tHr", hrV, HR_TARGET, t);
-  checkAlarm("spm", "#spmHero", fresh && S.spm ? Math.round(S.spm) : null, SPM_TARGET, t);
+  // Zeit steht (seit 8 s kein Zug, aber schon gefahren): Zeit-Kachel blinkt rot
+  const stopped = S.elapsed > 0 && (!S.lastStrokeAt || t - S.lastStrokeAt > 8000);
+  $("#tTime").classList.toggle("alarm", stopped);
 
 
   const dot = $("#dot"), st = $("#vStatus");
