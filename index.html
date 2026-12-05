@@ -92,8 +92,11 @@
   @keyframes blink{50%{opacity:.15}}
   .alarm{animation:alarmBlink 1s steps(2,start) infinite}
   .ivBox{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:6px}
-  #tTime[data-phase="work"] .val{color:var(--ok)}
-  #tTime[data-phase="rest"] .val{color:var(--spm)}
+  #tTime{position:relative}
+  .ivBig{position:absolute;right:clamp(10px,2vmin,22px);top:50%;transform:translateY(-50%);text-align:right;
+    font-size:clamp(30px,14vh,110px);font-weight:750;line-height:1;white-space:nowrap;display:none}
+  #tTime[data-phase="work"] .val,#tTime[data-phase="work"] .ivBig{color:var(--ok)}
+  #tTime[data-phase="rest"] .val,#tTime[data-phase="rest"] .ivBig{color:var(--spm)}
   @keyframes alarmBlink{0%{box-shadow:inset 0 0 0 3px var(--bad)}50%{box-shadow:inset 0 0 0 3px transparent}}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.45)}70%{box-shadow:0 0 0 .55em rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
   .statusTxt{font-size:clamp(9px,1.6vh,13px);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
@@ -257,7 +260,7 @@
   </div>
 
   <div class="tiles">
-    <div class="tile" id="tTime" title="Tippen: Zeit & Werte auf 0 (Distanz bleibt)" style="cursor:pointer"><span class="lbl" id="vTimeLbl">Zeit</span><span class="val" id="vTime">0:00</span><span class="lbl" id="vAct" style="letter-spacing:.04em"></span></div>
+    <div class="tile" id="tTime" title="Tippen: Zeit & Werte auf 0 (Distanz bleibt)" style="cursor:pointer"><span class="lbl" id="vTimeLbl">Zeit</span><span class="val" id="vTime">0:00</span><span class="lbl" id="vAct" style="letter-spacing:.04em"></span><span class="ivBig" id="vIvBig"></span></div>
     <div class="tile" id="tHr"><span class="lbl" id="vHrLbl">Puls</span><span class="val" id="vHr">--<small>bpm</small></span></div>
   </div>
 
@@ -370,7 +373,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.27";
+const BUILD       = "v.28";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Intervall-Presets: work/rest in Sekunden, rounds = Anzahl Runden
@@ -745,19 +748,23 @@ function render(){
   const tt = $("#tTime");
   if (iv && iv.done){
     setText("vTimeLbl", "Intervall fertig");
+    setText("vIvBig", "✓");
     setText("vTime", fmtTime(S.elapsed));
     tt.removeAttribute("data-phase");
   } else if (iv){
-    setText("vTimeLbl", `${iv.work ? "Arbeit" : "Pause"} · ${iv.round}/${iv.rounds}`);
+    setText("vTimeLbl", iv.work ? "Arbeit" : "Pause");
+    setText("vIvBig", `${iv.round}/${iv.rounds}`);
     setText("vTime", fmtTime(iv.left));
     tt.dataset.phase = iv.work ? "work" : "rest";
     const key = iv.round * 2 + (iv.work ? 1 : 0);
     if (key !== ivLast){ ivLast = key; beep(); }
   } else {
     setText("vTimeLbl", "Zeit");
+    setText("vIvBig", "");
     setText("vTime", fmtTime(S.elapsed));
     tt.removeAttribute("data-phase");
   }
+  $("#vIvBig").style.display = iv ? "block" : "none";
   setText("vSpm", fresh && S.spm ? String(Math.round(S.spm)) : "--");
   $("#spmHero").classList.toggle("dim", !fresh || !S.spm);
   setText("vStroke", S.strokes > 3 && S.distance > 10 ? `${(S.distance / S.strokes).toFixed(1)} m pro Zug` : "");
