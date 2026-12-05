@@ -88,6 +88,8 @@
     vertical-align:middle;margin-right:.45em;box-shadow:0 0 0 0 rgba(52,211,153,.5)}
   .dot.live{background:var(--ok);animation:pulse 2s infinite}
   .dot.stale{background:var(--warn);animation:none}
+  .dot.lost{background:var(--bad);animation:blink 1s steps(2,start) infinite}
+  @keyframes blink{50%{opacity:.15}}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.45)}70%{box-shadow:0 0 0 .55em rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
   .statusTxt{font-size:clamp(9px,1.6vh,13px);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
 
@@ -96,14 +98,15 @@
     background:linear-gradient(180deg,rgba(255,255,255,.028),rgba(255,255,255,0) 55%);
     border:1px solid var(--line);border-radius:var(--r);padding:clamp(8px,1.8vmin,18px);
     min-height:0;overflow:hidden}
-  .hero .cap{font-size:clamp(9px,1.5vh,13px);letter-spacing:.16em;text-transform:uppercase;
-    color:var(--muted);font-weight:650;margin-bottom:.2vh}
+  .hero .cap{font-size:clamp(11px,1.9vh,16px);letter-spacing:.14em;text-transform:uppercase;
+    color:var(--muted);font-weight:700;margin-bottom:clamp(2px,.6vh,6px)}
   .hero .num{display:flex;align-items:baseline;gap:.06em;line-height:.86;white-space:nowrap}
   .hero .big{font-size:clamp(48px,26vh,170px);font-weight:750;letter-spacing:-.035em;line-height:.82}
   .hero .frac{font-size:clamp(24px,11vh,72px);font-weight:650;opacity:.55;letter-spacing:-.02em}
   .hero .unit{position:absolute;right:clamp(8px,1.8vmin,18px);bottom:clamp(6px,1.4vmin,14px);
     font-size:clamp(9px,1.5vh,13px);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:650}
   #splitHero .big,#splitHero .frac{color:var(--split)}
+  #splitHero .frac{opacity:.9;font-size:clamp(28px,13vh,84px);font-weight:750}   /* Zehntel gut lesbar */
   .hero.dim .big,.hero.dim .frac{color:var(--dim);opacity:.5}
   #distHero .big{color:var(--fg);font-size:clamp(40px,min(15vh,10vw),96px)}
   #distHero .frac{font-size:clamp(20px,6vh,44px)}
@@ -126,7 +129,7 @@
   .tile .val small{font-size:.55em;font-weight:600;color:var(--muted);margin-left:.15em}
   #tHr .val{color:var(--hr)}
   /* Zeit und Puls: aus 2 m lesbar */
-  #tTime .val,#tHr .val{font-size:clamp(56px,min(24vh,16vw),180px);font-weight:750;line-height:1}
+  #tTime .val,#tHr .val{font-size:clamp(44px,min(18vh,12vw),130px);font-weight:750;line-height:1}
   #tTime .lbl,#tHr .lbl{font-size:clamp(11px,2vh,16px)}
   #tHr .val small,#tTime .val small{font-size:.35em}
 
@@ -360,7 +363,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.14";
+const BUILD       = "v.15";
 const GOAL_KEY    = "rower.goal.v1";
 const GOAL_PRESETS = [0, 100, 200, 400, 500, 1000, 2000];   // 0 = aus
 const GOAL_STEP   = 50, GOAL_MIN = 50, GOAL_MAX = 5000;
@@ -735,7 +738,7 @@ function render(){
     setText("vDistFrac", `/${fmtNum(S.goal)}`);
     // Prognose: Restzeit bei aktuellem Tempo
     const eta = spS && rem > 0 ? rem * spS / 500 : null;
-    setText("vDistSub", done ? "" : `noch ${fmtNum(rem)} m${eta ? " · ca. " + fmtTime(eta) : ""}`);
+    setText("vDistSub", done ? "" : `noch ${fmtNum(rem)} m${eta ? " · Ziel in ca. " + fmtTime(eta) : ""}`);
     $("#goalBar").style.display = "block";
     $("#goalFill").style.width = clamp(S.distance / S.goal * 100, 0, 100) + "%";
   } else {
@@ -759,6 +762,7 @@ function render(){
   const dot = $("#dot"), st = $("#vStatus");
   if (!S.connected) { dot.className = "dot"; st.textContent = "getrennt"; }
   else if (fresh)   { dot.className = "dot live"; st.textContent = "live"; }
+  else if (S.lastFrame && t - S.lastFrame > 10000){ dot.className = "dot lost"; st.textContent = "keine Daten"; }   // Verbindung weg?
   else              { dot.className = "dot stale"; st.textContent = "warte"; }
 }
 
