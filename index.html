@@ -249,7 +249,7 @@
   </div>
 
   <div class="tiles">
-    <div class="tile" id="tTime"><span class="lbl">Zeit</span><span class="val" id="vTime">0:00</span><span class="lbl" id="vAct" style="letter-spacing:.04em"></span></div>
+    <div class="tile" id="tTime" title="Tippen: Zeit & Werte auf 0 (Distanz bleibt)" style="cursor:pointer"><span class="lbl">Zeit</span><span class="val" id="vTime">0:00</span><span class="lbl" id="vAct" style="letter-spacing:.04em"></span></div>
     <div class="tile" id="tHr"><span class="lbl" id="vHrLbl">Puls</span><span class="val" id="vHr">--<small>bpm</small></span></div>
   </div>
 
@@ -302,6 +302,17 @@
   <div class="sheetHead"><b>Diagnose</b><button id="sheetClose" aria-label="Schliessen">×</button></div>
   <div class="sheetBody">
     <section>
+      <h3>Aktionen</h3>
+      <div class="row">
+        <button class="btn" id="actFull">Vollbild</button>
+        <button class="btn" id="actReconnect">Neu verbinden</button>
+        <button class="btn" id="actCopy">Log kopieren</button>
+        <button class="btn histOpen">Verlauf</button>
+        <button class="btn" id="actUpdate">Nach Update suchen</button>
+        <button class="btn danger" id="actDisconnect">Trennen</button>
+      </div>
+    </section>
+    <section>
       <h3>Verbindung</h3>
       <div class="kv" id="diagInfo">nicht verbunden</div>
     </section>
@@ -329,17 +340,6 @@
         <button class="btn" id="vendorSub">Notify abonnieren</button>
       </div>
       <pre id="vendorOut" style="margin-top:10px">—</pre>
-    </section>
-    <section>
-      <h3>Aktionen</h3>
-      <div class="row">
-        <button class="btn" id="actFull">Vollbild</button>
-        <button class="btn" id="actReconnect">Neu verbinden</button>
-        <button class="btn" id="actCopy">Log kopieren</button>
-        <button class="btn histOpen">Verlauf</button>
-        <button class="btn" id="actUpdate">Nach Update suchen</button>
-        <button class="btn danger" id="actDisconnect">Trennen</button>
-      </div>
     </section>
   </div>
 </div>
@@ -600,12 +600,18 @@ function applyMetrics(m){
   if (m.kind === "rower") S.source = "FTMS · Rower Data";
   else if (m.kind === "bike") S.source = "FTMS · Indoor Bike Data";
 
+  // Konsolenzeit ist eine Gesamtzeit → Offset (timeOff) abziehen, damit Zeit-Reset wirkt
   if (m.elapsed != null && m.elapsed > 0){
     S.useConsoleClock = true;
-    S.elapsed = m.elapsed;
+    S.consoleEl = m.elapsed;
+    if (m.elapsed < (S.timeOff || 0)) S.timeOff = 0;   // Konsole neu gestartet
+    S.elapsed = Math.max(0, m.elapsed - (S.timeOff || 0));
+  } else if (m.elapsed === 0 && S.useConsoleClock){
+    S.consoleEl = 0; S.timeOff = 0; S.elapsed = 0;     // Konsole hat zurückgesetzt
   } else if (!S.useConsoleClock){
-    if (!S.t0) S.t0 = t;
-    S.elapsed = (t - S.t0) / 1000;
+    // App-Uhr erst ab dem ersten Zug starten (nicht schon beim Verbinden)
+    if (!S.t0 && S.spm > 0.25) S.t0 = t;
+    S.elapsed = S.t0 ? (t - S.t0) / 1000 : 0;
   }
 
   // Geschwindigkeit: Rower Data hat kein Speed-Feld → aus Pace ableiten
@@ -618,7 +624,11 @@ function applyMetrics(m){
     S.lastStrokeAt = t;
   }
   if (S.lastStrokeAt && t - S.lastStrokeAt > 3000) S.spm = 0;
-  if (m.strokes != null) S.strokes = Math.max(S.strokes, m.strokes);
+  if (m.strokes != null){
+    S.rawStrokes = m.strokes;
+    if (m.strokes < (S.strokeOff || 0)) S.strokeOff = 0;
+    S.strokes = Math.max(S.strokes, m.strokes - (S.strokeOff || 0));
+  }
 
   // Split / Pace: die Konsole liefert Sekunden pro 500 m direkt
   if (m.paceRaw != null){
@@ -634,12 +644,16 @@ function applyMetrics(m){
   }
 
   // Distanz: das FTMS-Distanzfeld dieser Konsole ist gültig
+  // (Konsolen-Distanz ist eine Gesamtdistanz → distOff abziehen, damit der Reset auf 0 wirkt)
   if (m.distance != null){
-    if (S.distance > 0 && m.distance < S.distance - 50){
-      S.distance = m.distance;                     // neues Programm / Reset
+    S.rawDist = m.distance;
+    if (m.distance < (S.distOff || 0)) S.distOff = 0;   // Konsole neu gestartet
+    const d = Math.max(0, m.distance - (S.distOff || 0));
+    if (S.distance > 0 && d < S.distance - 50){
+      S.distance = d;                              // neues Programm / Reset
       S.goalReached = false;
     } else {
-      S.distance = Math.max(S.distance, m.distance);
+      S.distance = Math.max(S.distance, d);
     }
   } else if (S.speed > 0.05 && dt > 0 && dt < 2){
     S.distance += S.speed / 3.6 * dt;
@@ -810,8 +824,11 @@ function drawChart(){
   if (vis.length < 2) return;
 
   // Linie mit Lücken: bei Pausen (kein Wert bzw. > 3 s) wird NICHT verbunden
-  function line(key, color, lo, hi, fill){
-    const yOf = v => H - 6 - (clamp(v, lo, hi) - lo) / (hi - lo) * (H - 14);
+  function line(key, color, lo, hi, fill, invert){
+    const yOf = v => {
+      const f = (clamp(v, lo, hi) - lo) / (hi - lo);
+      return H - 6 - (invert ? 1 - f : f) * (H - 14);
+    };
     const segs = [[]];
     let prevT = null;
     for (const s of vis){
@@ -858,7 +875,7 @@ function drawChart(){
   }
   if (splits.length){
     const lo = Math.min(...splits) * .92, hi = Math.max(...splits) * 1.06 + 1;
-    line("split", "rgba(94,234,212,1)", lo, hi, true);
+    line("split", "rgba(94,234,212,1)", lo, hi, true, true);   // kleiner Split = oben
   }
 }
 
@@ -1290,6 +1307,9 @@ function resetSession(){
   S.lastStrokeAt = 0;
   S.lastSample = 0;
   S.elapsed = 0;
+  S.consoleEl = S.timeOff = 0;
+  S.rawStrokes = S.strokeOff = 0;
+  S.rawDist = S.distOff = 0;
   S.distance = 0;
   S.speed = 0;
   S.split = 0;
@@ -1307,6 +1327,26 @@ function resetSession(){
   samples.length = 0;
   wBuf.length = 0;
 }
+
+// Tipp auf die Zeit-Kachel: Zeit, Distanz, Züge, Split, Ø-Split und Grafiken auf 0.
+// Das Distanz-Ziel (S.goal) bleibt eingestellt.
+function resetTrip(){
+  sessSave();                                        // bisherige Fahrt sichern
+  S.timeOff = S.consoleEl || 0;
+  S.strokeOff = S.rawStrokes || 0;
+  S.distOff = S.rawDist || 0;
+  S.elapsed = 0; S.t0 = 0;
+  S.distance = 0; S.goalReached = false;
+  S.activeT = 0; S.lastAct = 0;
+  S.avgRef = null;                                   // Ø-Split wird ab Start neu berechnet
+  S.strokes = 0; S.spm = 0; S.lastStrokeAt = 0;
+  S.split = 0; S.speed = 0;
+  spBuf.length = 0; samples.length = 0; wBuf.length = 0;
+  S.wSum = S.wN = S.wAvg = 0;
+  sessStart();                                       // neuer Verlaufseintrag
+  logLine("Zeit-Reset: Zeit, Distanz und Werte auf 0 (Ziel bleibt)");
+}
+$("#tTime").addEventListener("click", resetTrip);
 
 function cleanup(){
   releaseDevice();
@@ -1626,7 +1666,8 @@ function drawHist(pts){
   const tMax = Math.max(1, pts[pts.length - 1][0]);
   const x = t => 6 + t / tMax * (W - 12);
   // [Index in pts, Farbe, oben = kleiner Wert?]
-  const series = [[1, "#5eead4", true], [2, "#f472b6", false], [3, "#fb7185", false]];
+  // Split: kleiner Wert (schneller) = oben → nicht invertieren
+  const series = [[1, "#5eead4", false], [2, "#f472b6", false], [3, "#fb7185", false]];
   for (const [idx, col, invert] of series){
     const vals = pts.map(p => p[idx]).filter(v => v != null && v > 0);
     if (vals.length < 2) continue;
