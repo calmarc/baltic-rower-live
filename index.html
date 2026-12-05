@@ -369,7 +369,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.23";
+const BUILD       = "v.24";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Intervall-Presets: work/rest in Sekunden, rounds = Anzahl Runden
@@ -1376,8 +1376,7 @@ function resetSession(){
 // Tipp auf die Zeit-Kachel: Zeit, Distanz, Züge, Split, Ø-Split und Grafiken auf 0.
 // Das Distanz-Ziel (S.goal) bleibt eingestellt.
 function resetTrip(){
-  const prev = sess;
-  sessSave();                                        // bisherige Fahrt sichern
+  sessSave();                                        // bisherige Fahrt sichern (Verlauf)
   S.timeOff = S.consoleEl || 0;
   S.strokeOff = S.rawStrokes || 0;
   S.distOff = S.rawDist || 0;
@@ -1392,10 +1391,6 @@ function resetTrip(){
   S.wSum = S.wN = S.wAvg = 0;
   sessStart();                                       // neuer Verlaufseintrag
   logLine("Zeit-Reset: Zeit, Distanz und Werte auf 0 (Ziel bleibt)");
-  if (prev && prev.pts.length >= 2){                 // Zusammenfassung der beendeten Fahrt
-    openHist();
-    renderHistDetail(prev.id);
-  }
 }
 $("#tTime").addEventListener("click", resetTrip);
 
