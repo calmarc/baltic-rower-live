@@ -95,25 +95,33 @@ dann `http://localhost:8000` öffnen.
    Gerätedialog. Sonst erscheint die Auswahl einmalig (`ICONSOLE+…`). Ist die Konsole gerade
    nicht erreichbar, sucht die App im Hintergrund weiter.
 4. Losrudern.
-5. **Modi umschalten, ohne zu trennen:** ☰ neben dem Zahnrad (oben links auf der Werteseite)
-   öffnet die Modi-Seite. Auswahl wirkt sofort; „Fertig“ (unten, immer sichtbar) bringt dich zurück
+5. **Modi umschalten, ohne zu trennen:** ☰ oben links auf der Werteseite öffnet die Modi-Seite. Auswahl wirkt sofort; „Fertig“ (unten, immer sichtbar) bringt dich zurück
    zu den Werten, „Verbindung trennen“ beendet die Verbindung.
-6. Zahnrad oben links: Diagnose, Vollbild, Verlauf, Signalton testen.
+6. Zahnrad ⚙ oben rechts (links neben „Status“): Diagnose, Vollbild, Verlauf, Signalton testen.
+
+![Modi-Seite mit Tabata, Ziel-Split und Pulszonen](docs/modi.png)
 
 ### Modi
 
-Distanz-Ziel, Zeit-Ziel und Intervall schließen sich gegenseitig aus. Der Pacer lässt sich mit
-jedem davon kombinieren.
+Die **Hauptmodi** Distanz-Ziel, Intervall, Zeit-Ziel und Schlagzahl-Ziel schließen sich gegenseitig
+aus: Es ist immer höchstens einer aktiv, „Aus“ ist dann rot. Die **Zusatzoptionen** Pacer und
+Pulszonen lassen sich mit jedem Hauptmodus kombinieren.
+
+Der aktive Modus steht oben links neben ☰, z. B. „500 m“ oder „Tabata 20/10 ×8“.
+Zeit-Ziel und Intervall starten mit dem ersten Zug, nicht schon beim Auswählen.
 
 | Modus | Was passiert |
 |---|---|
-| **Distanz-Ziel** | 50–5000 m in 50-m-Schritten, oder „Aus“. Restmeter, Prognose („Ziel in ca. m:ss“), Fortschrittsbalken. Beim Erreichen: Signalton, und die Distanz-Kachel blinkt rot. |
+| **Distanz-Ziel** | Schnellwahl 100, 200, 400, 500, 1000, 2000, 3000, 5000 m oder „Aus“. Im Distanz-Fenster (Tippen auf die Distanz-Kachel) feinstufig in 50-m-Schritten. Restmeter, Prognose („Ziel in ca. m:ss“), Fortschrittsbalken. Beim Erreichen: Signalton, und die Distanz-Kachel blinkt rot. |
 | **Zeit-Ziel** | 10, 20, 30 oder 60 min. Die Zeit-Kachel zeigt die Restzeit, Ticks bei 3-2-1, Signalton am Ende. |
+| **Schlagzahl-Ziel** | 18–28 spm oder „Aus“. Die Schlagzahl-Anzeige ist grün im Bereich ±2 spm um das Ziel, rot außerhalb. Beim Verlassen des Bereichs ein Signalton (höchstens alle 8 s). |
 | **Intervall** | Voreinstellungen: Tabata 20/10 ×8, 30/30 ×10, 15/15 ×12, Sprint 10/50 ×6, 1/1 min ×8, 4/2 min ×4. Oder **Eigen**: Arbeit und Pause in Sekunden, Runden, Warm-up und Cool-down in Minuten. Vor dem ersten Intervall 10 s „Bereit“. Die letzte Pause entfällt, der Timer endet nach der letzten Arbeitsphase. Ticks bei 3-2-1 vor jedem Phasenwechsel, Signalton beim Wechsel. Der Countdown startet beim ersten Zug. |
-| **Pacer** | Ziel-Split eingeben (z. B. `2:00`). Der Split wird grün, wenn du schneller bist, sonst rot. Darunter steht der Abstand zum Ziel-Tempo, z. B. „+12 m voraus“. |
+| **Pacer** (Zusatz) | Ziel-Split eingeben (z. B. `2:00`). Der Split wird grün, wenn du schneller bist, sonst rot. Darunter steht der Abstand zum Ziel-Tempo, z. B. „+12 m voraus“. |
 | **500-m-Splits** | Automatisch bei jedem 500-m-Stück: kurzer Hinweis mit Split. Im Verlauf steht die Liste mit Split und Schlagzahl. |
 
 Die Intervall-Farben in der Zeit-Kachel: Arbeit rot, Pause blau, Bereit und Warm-up gelb.
+
+![Live-Anzeige mit Intervall (Demo-Werte)](docs/anzeige.png)
 
 ### Zeit-Reset
 
@@ -198,6 +206,7 @@ index.html            die ganze App (HTML/CSS/JS, keine Abhängigkeiten)
 manifest.webmanifest  Homescreen-Eintrag, Querformat
 icon-192/512.png      Icons
 serve.py              lokaler HTTPS-Server mit selbstsigniertem Zertifikat
+docs/                 Screenshots für dieses README
 ```
 
 ## Grenzen
