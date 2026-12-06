@@ -174,6 +174,14 @@
     background:rgba(13,21,30,.72);backdrop-filter:blur(8px);color:var(--muted);
     display:none;align-items:center;justify-content:center;font-size:15px;cursor:pointer;opacity:.5}
   #live.on ~ #quitBtn{display:flex}
+  /* Aktiver Modus, neben den Knöpfen oben links */
+  #modeTag{position:fixed;top:max(6px,env(safe-area-inset-top));left:calc(max(8px,env(safe-area-inset-left)) + 84px);
+    z-index:30;height:34px;max-width:calc(100vw - 230px);align-items:center;padding:0 14px;border-radius:999px;
+    border:1px solid #1f5a4d;background:rgba(15,42,37,.8);color:#8ff5df;
+    font-size:clamp(11px,1.9vh,14px);font-weight:650;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    display:none;pointer-events:none}
+  #live.on ~ #modeTag.has{display:flex}
+  body.modi #modeTag{display:none!important}
 
   /* ---------- GATE ---------- */
   #gate{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;
@@ -321,6 +329,7 @@
 
 <button id="gear" aria-label="Menü">⚙</button>
 <button id="quitBtn" aria-label="Modi" title="Modi &amp; Start">☰</button>
+<span id="modeTag"></span>
 
 <div id="gate">
   <div class="gateScroll">
@@ -460,7 +469,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.36";
+const BUILD       = "v.37";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Intervall-Presets: work/rest in Sekunden, rounds = Anzahl Runden
@@ -864,6 +873,7 @@ function render(){
   if (!S.ivStart && ivCfg().work && S.spm > 0) S.ivStart = t;
   const iv = ivState(t);
   const tt = $("#tTime");
+  const ivWait = !iv && !S.tgoal && !!ivCfg().work;   // Intervall gewählt, Start erst mit dem ersten Zug
   if (iv && iv.done){
     setText("vTimeLbl", "Intervall fertig");
     setText("vIvBig", "✓");
@@ -880,6 +890,12 @@ function render(){
     if (iv.left <= 3 && iv.left >= 1 && ivTick !== iv.idx * 10 + iv.left){              // Ticks 3-2-1
       ivTick = iv.idx * 10 + iv.left; tick();
     }
+  } else if (ivWait){
+    const c = ivCfg();
+    setText("vTimeLbl", "Bereit");
+    setText("vIvBig", `1/${c.rounds}`);
+    setText("vTime", fmtTime(IV_PREP));
+    tt.dataset.phase = "prep";
   } else if (S.tgoal){
     const rem = Math.ceil(S.tgoal - S.elapsed);
     if (rem <= 0){
@@ -899,7 +915,8 @@ function render(){
     setText("vTime", fmtTime(S.elapsed));
     tt.removeAttribute("data-phase");
   }
-  $("#vIvBig").style.display = iv ? "block" : "none";
+  $("#vIvBig").style.display = iv || ivWait ? "block" : "none";
+  updateModeTag();
   setText("vSpm", fresh && S.spm ? String(Math.round(S.spm)) : "--");
   $("#spmHero").classList.toggle("dim", !fresh || !S.spm);
   setText("vStroke", S.strokes > 3 && S.distance > 10 ? `${(S.distance / S.strokes).toFixed(1)} m pro Zug` : "");
@@ -2016,6 +2033,22 @@ function closeSheet(){ $("#sheet").classList.remove("on"); }
 function ivCfg(){
   if (S.ivKey === "custom") return { key: "custom", label: "Eigen", ...S.ivCustom };
   return IV_PRESETS.find(p => p.key === S.ivKey) || IV_PRESETS[0];
+}
+// Aktiver Modus als Titel oben (neben ☰)
+let modeTagTxt = null;
+function updateModeTag(){
+  const parts = [];
+  const c = ivCfg();
+  if (c.work) parts.push(S.ivKey === "custom" ? `Eigen ${c.work}/${c.rest} s ×${c.rounds}` : c.label);
+  else if (S.goal) parts.push(`${S.goal} m`);
+  else if (S.tgoal) parts.push(`${Math.round(S.tgoal / 60)} min`);
+  if (S.pace) parts.push(`Pace ${fmtSplit(S.pace)[0]}`);
+  const txt = parts.join(" · ");
+  if (txt === modeTagTxt) return;
+  modeTagTxt = txt;
+  const el = $("#modeTag");
+  el.textContent = txt;
+  el.classList.toggle("has", !!txt);
 }
 function updateIvUI(){
   document.querySelectorAll("[data-iv]").forEach(b => {
