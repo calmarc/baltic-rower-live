@@ -380,7 +380,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.31";
+const BUILD       = "v.32";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Intervall-Presets: work/rest in Sekunden, rounds = Anzahl Runden
@@ -1923,7 +1923,6 @@ $("#demoBtn").addEventListener("click", () => { location.search = "?demo=1"; });
 $("#sheetClose").addEventListener("click", closeSheet);
 $("#gear").addEventListener("click", openSheet);
 $("#quitBtn").addEventListener("click", () => {
-  if (!confirm("Verbindung trennen?")) return;
   autoOff = true; autoGen++;
   if (autoAbort){ try { autoAbort.abort(); } catch(e){} }
   cleanup(); onDisconnected(); setAutoMsg("");
