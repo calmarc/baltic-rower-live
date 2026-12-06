@@ -24,6 +24,9 @@
   .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0}
   ol,ul{padding-left:22px;margin:8px 0}
   li{margin:6px 0}
+  .qrBox{display:flex;align-items:center;gap:18px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+  .qrBox img{flex:0 0 auto;background:#fff;padding:10px;border-radius:10px;width:200px;height:200px}
+  .qrBox p{margin:0;color:var(--muted)}
   .note{border-left:3px solid var(--warn);padding:4px 0 4px 12px;color:var(--muted)}
   kbd{background:#16222f;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:14px}
   a{color:var(--accent)}
@@ -44,6 +47,12 @@
   It runs in the browser, so there is nothing to download from an app store.</p>
 
   <a class="btn" href="../">Open the app</a>
+
+  <h2>On your phone?</h2>
+  <div class="qrBox">
+    <img src="qr.svg" alt="QR code for this install page" width="200" height="200">
+    <p>Scan it with the camera to open this page on your phone.</p>
+  </div>
 
   <h2>Install it</h2>
   <div class="card">
