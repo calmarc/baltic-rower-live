@@ -231,11 +231,9 @@
     border-radius:12px;padding:12px 14px;color:var(--fg);font-size:14px;line-height:1.6;cursor:pointer;font-family:inherit}
   .hItem b{font-size:15px}
   #histChart{width:100%;height:260px;background:var(--panel);border:1px solid var(--line-soft);border-radius:12px;display:block}
-  #sheet,#goalSheet,#histSheet{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;
+  #sheet,#histSheet{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;
     background:rgba(4,8,12,.92);backdrop-filter:blur(14px)}
-  #sheet.on,#goalSheet.on,#histSheet.on{display:flex}
-  #goalSheet .sheetBody{justify-content:center;align-items:center;text-align:center}
-  #goalSheet .goalPick{gap:16px}
+  #sheet.on,#histSheet.on{display:flex}
   .sheetHead{display:flex;align-items:center;justify-content:space-between;
     padding:max(12px,env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid var(--line)}
   .sheetHead b{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
@@ -303,7 +301,7 @@
     <div class="unit">spm</div>
   </div>
 
-  <div class="hero" id="distHero" role="button" tabindex="0" title="Tap: change distance goal">
+  <div class="hero" id="distHero" role="button" tabindex="0" title="Tap: open modes">
     <div class="cap" id="vDistCap">Distance</div>
     <div class="num"><span class="big" id="vDistBig">0</span><span class="frac" id="vDistFrac"></span></div>
     <div class="sub" id="vDistSub"></div>
@@ -411,18 +409,6 @@
   <div class="sheetBody" id="histBody"></div>
 </div>
 
-<div id="goalSheet">
-  <div class="sheetHead"><b>Distance goal</b><button id="goalClose" aria-label="Close">×</button></div>
-  <div class="sheetBody">
-    <div class="goalPick">
-      <div class="goalBox" data-goals></div>
-      <div class="ivBox" data-ivs></div>
-      <div class="ivBox" data-tgs></div>
-    </div>
-    <p class="hint" style="max-width:34ch">Hold to adjust quickly. “Off” turns the goal off.</p>
-    <button class="btn primary" id="goalDone" style="padding:12px 36px;font-size:15px">Done</button>
-  </div>
-</div>
 
 <div id="sheet">
   <div class="sheetHead"><b>Diagnostics</b><button id="sheetClose" aria-label="Close">×</button></div>
@@ -553,7 +539,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.54";
+const BUILD       = "v.55";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Interval presets: work/rest in seconds, rounds = number of rounds
@@ -2480,12 +2466,6 @@ document.addEventListener("pointerup", stopStep);
 document.addEventListener("pointercancel", stopStep);
 
 // goal window: tap the distance tile
-function openGoal(){ $("#goalSheet").classList.add("on"); }
-function closeGoal(){ $("#goalSheet").classList.remove("on"); }
-$("#distHero").addEventListener("click", openGoal);
-$("#distHero").addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") openGoal(); });
-$("#goalClose").addEventListener("click", closeGoal);
-$("#goalDone").addEventListener("click", closeGoal);
 
 // unlock sound on the first touch
 document.addEventListener("pointerdown", ensureAudio, { passive: true });
@@ -2559,10 +2539,14 @@ function syncGate(){
   $("#gateBack").style.display = c ? "" : "none";
   $("#gateDisconnect").style.display = c ? "" : "none";
 }
-$("#quitBtn").addEventListener("click", () => {
+function openModes(){
   $("#gate").classList.remove("hide");
   syncGate();
-});
+}
+$("#quitBtn").addEventListener("click", openModes);
+// the distance tile opens the same modes page (distance goal is one of its main modes)
+$("#distHero").addEventListener("click", openModes);
+$("#distHero").addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") openModes(); });
 $("#gateBack").addEventListener("click", () => {
   if (S.connected) $("#gate").classList.add("hide");
 });
