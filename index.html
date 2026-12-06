@@ -349,14 +349,14 @@
           <section class="mSec main">
             <div class="ivBox" data-tgs></div>
           </section>
-          <section class="mSec main">
-            <div class="ivBox" data-spms></div>
-          </section>
         </div>
       </div>
       <div class="modeGroup">
         <h2 class="gLbl">Add-ons <span>combinable with any mode</span></h2>
         <div class="modes">
+          <section class="mSec add">
+            <div class="ivBox" data-spms></div>
+          </section>
           <section class="mSec add">
             <h3 class="mLbl">Target split /500 m</h3>
             <div class="hfRow"><input id="paceInput" placeholder="e.g. 2:00"></div>
@@ -465,13 +465,15 @@
 
 /* ---- modes-core: pure mode logic, tested in tests/modes.test.js ---- */
 const Modes = (() => {
-  const OFF = { goal: 0, iv: "off", tg: 0, spm: 0 };        // off values per main mode
+  const OFF = { goal: 0, iv: "off", tg: 0, spm: 0 };        // off values per mode
+  const MAIN = ["goal", "iv", "tg"];                         // exclusive main modes; spm is an add-on
   const isOn = (kind, v) => kind === "iv" ? v !== "off" : Number(v) > 0;
-  // Pick one main mode: it replaces every other one. Picking "off" clears only that mode.
+  // Pick one main mode: it replaces every other main mode. The stroke-rate target (spm) is an
+  // add-on and stays as it is. Picking "off" clears only that mode.
   function selectMode(state, kind, value){
     const next = { ...state };
     if (!isOn(kind, value)){ next[kind] = OFF[kind]; return next; }
-    for (const k of Object.keys(OFF)) next[k] = OFF[k];
+    if (kind !== "spm") for (const k of MAIN) next[k] = OFF[k];
     next[kind] = kind === "iv" ? value : Number(value);
     return next;
   }
@@ -524,7 +526,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.50";
+const BUILD       = "v.51";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Interval presets: work/rest in seconds, rounds = number of rounds
@@ -2128,7 +2130,7 @@ function updateModeTag(){
   if (c.work) parts.push(S.ivKey === "custom" ? `Custom ${c.work}/${c.rest} s ×${c.rounds}` : c.label);
   else if (S.goal) parts.push(`${S.goal} m`);
   else if (S.tgoal) parts.push(`${Math.round(S.tgoal / 60)} min`);
-  else if (S.spmGoal) parts.push(`Stroke rate ${S.spmGoal}`);
+  if (S.spmGoal) parts.push(`${S.spmGoal} spm`);
   if (S.pace) parts.push(`Pace ${fmtSplit(S.pace)[0]}`);
   const txt = parts.join(" · ");
   if (txt === modeTagTxt) return;

@@ -16,17 +16,28 @@ const EMPTY = { goal: 0, iv: "off", tg: 0, spm: 0 };
 const same = (a, b) => assert.equal(JSON.stringify(a), JSON.stringify(b));
 const TABATA = { work: 20, rest: 10, rounds: 8 };
 
-test("choosing a main mode turns all others off", () => {
-  const picks = [["goal", 500], ["iv", "tabata"], ["tg", 20], ["spm", 24]];
+test("choosing a main mode turns the other main modes off", () => {
+  const picks = [["goal", 500], ["iv", "tabata"], ["tg", 20]];
   for (const [kind, value] of picks){
-    // start with every other mode on, then pick this one
     const full = { goal: 1000, iv: "tabata", tg: 10, spm: 22 };
     const next = Modes.selectMode(full, kind, value);
-    for (const k of Object.keys(EMPTY)){
+    for (const k of ["goal", "iv", "tg"]){
       if (k === kind) assert.notEqual(next[k], EMPTY[k], `${kind} should be on`);
       else assert.equal(next[k], EMPTY[k], `${k} should be off after picking ${kind}`);
     }
+    assert.equal(next.spm, 22, "stroke-rate target is an add-on and stays on");
   }
+});
+
+test("stroke-rate target is an add-on: it can be combined with every main mode", () => {
+  let state = Modes.selectMode(EMPTY, "spm", 24);
+  state = Modes.selectMode(state, "tg", 10);
+  assert.equal(state.spm, 24);
+  assert.equal(state.tg, 10);
+  state = Modes.selectMode(state, "goal", 500);
+  assert.equal(state.spm, 24, "picking a distance goal keeps the stroke-rate target");
+  state = Modes.selectMode(state, "spm", 0);
+  assert.equal(state.goal, 500, "switching the stroke-rate target off keeps the main mode");
 });
 
 test("picking off clears only that mode", () => {
@@ -46,7 +57,7 @@ test("at most one main mode is on after any sequence of picks", () => {
     let state = { ...EMPTY };
     for (const [kind, value] of [a, b, c]){
       state = Modes.selectMode(state, kind, value);
-      const on = Object.keys(EMPTY).filter(k => Modes.isOn(k, state[k]));
+      const on = ["goal", "iv", "tg"].filter(k => Modes.isOn(k, state[k]));
       assert.ok(on.length <= 1, `more than one mode on: ${JSON.stringify(state)}`);
     }
   }
