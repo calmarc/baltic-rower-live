@@ -4,7 +4,7 @@
  * - Rest (Icons, Manifest): Cache-first.
  * Beim Release CACHE hochzählen (z. B. gleich wie BUILD in index.html).
  */
-const CACHE = "rower-v.58";
+const CACHE = "rower-v.59";
 const SHELL = [
   "./",
   "./index.html",
