@@ -92,10 +92,9 @@
   @keyframes blink{50%{opacity:.15}}
   .alarm{animation:alarmBlink 1s steps(2,start) infinite}
   .ivBox{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:6px}
-  .hfBox{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:6px}
-  .hfRow{display:flex;align-items:center;gap:8px}
-  .hfBox input{width:116px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;
-    padding:7px 8px;font-size:15px;text-align:center}
+  .hfRow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
+  .hfRow input,.ivCustom input{width:104px;background:var(--panel);color:var(--fg);border:1px solid var(--line);
+    border-radius:8px;padding:8px;font-size:15px;text-align:center}
   #tTime{position:relative}
   .ivBig{position:absolute;right:clamp(10px,2vmin,22px);top:50%;transform:translateY(-50%);text-align:right;
     font-size:clamp(30px,14vh,110px);font-weight:750;line-height:1;white-space:nowrap;display:none}
@@ -121,10 +120,9 @@
   #splitHero .big,#splitHero .frac{color:var(--split)}
   #splitHero.ahead .big,#splitHero.ahead .frac{color:#34d399}
   #splitHero.behind .big,#splitHero.behind .frac{color:#f87171}
-  .ivCustom{display:none;flex-direction:column;align-items:center;gap:6px;margin-top:6px}
-  .ivCustom .hfRow{flex-wrap:wrap;justify-content:center}
-  .ivCustom input{width:64px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;
-    padding:6px;font-size:14px;text-align:center}
+  .ivCustom{display:none;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:10px;width:100%}
+  .ivCustom label{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+  .ivCustom input{width:100%;max-width:110px}
   #splitHero .frac{opacity:.9;font-size:clamp(22px,6.5vh,46px);font-weight:750}   /* Zehntel gut lesbar, passt in die Spalte */
   .hero.dim .big,.hero.dim .frac{color:var(--dim);opacity:.5}
   #distHero .big{color:var(--fg);font-size:clamp(40px,min(15vh,10vw),96px)}
@@ -179,9 +177,40 @@
 
   /* ---------- GATE ---------- */
   #gate{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;
-    align-items:center;justify-content:center;gap:2.2vh;padding:24px;text-align:center;
-    background:radial-gradient(120% 90% at 50% 0%,#0f1a26 0%,#070b10 62%)}
+    text-align:center;background:radial-gradient(120% 90% at 50% 0%,#0f1a26 0%,#070b10 62%)}
   #gate.hide{display:none}
+  /* Scrollbarer Inhalt oben, Knöpfe unten immer sichtbar */
+  .gateScroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;
+    padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))}
+  .gateIn{margin:auto;width:100%;max-width:880px;display:flex;flex-direction:column;align-items:center;gap:clamp(12px,2.4vh,22px)}
+  .gateHead{display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.4vh,12px)}
+  .gateFoot{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:8px;
+    padding:12px 16px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line-soft);
+    background:rgba(7,11,16,.9);backdrop-filter:blur(8px)}
+  .gateLinks{justify-content:center;gap:2px 6px}
+  .brand{font-size:clamp(10px,1.7vh,14px);letter-spacing:.42em;color:var(--dim);font-weight:700;text-transform:uppercase}
+  #gate h1{margin:0;font-size:clamp(30px,7vh,64px);font-weight:750;letter-spacing:-.03em}
+  #gate .sub{margin:0;max-width:34ch;color:var(--muted);font-size:clamp(12px,2.1vh,17px);line-height:1.5}
+  /* Modi: einheitliche Karten, einspaltig am Handy, mehrspaltig quer / auf dem Tablet */
+  .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;width:100%}
+  .mSec{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;
+    padding:12px 14px;background:var(--panel);border:1px solid var(--line-soft);border-radius:12px}
+  .mLbl{margin:0;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);font-weight:650}
+  .mSec .chips{justify-content:center}
+  .mSec .ivBox{margin:0}
+  #connect{appearance:none;border:0;border-radius:999px;
+    padding:clamp(12px,2.2vh,18px) clamp(34px,8vw,64px);
+    font-size:clamp(16px,2.8vh,22px);font-weight:700;letter-spacing:.01em;color:#04110f;cursor:pointer;
+    background:linear-gradient(180deg,#7ff2dc,#34d399);
+    box-shadow:0 10px 40px -8px rgba(52,211,153,.55);transition:transform .12s ease,box-shadow .2s}
+  #connect:active{transform:translateY(1px) scale(.99)}
+  #connect:disabled{opacity:.5;box-shadow:none}
+  #gateBack{padding:12px 48px;font-size:16px}
+  .link{appearance:none;border:0;background:none;color:var(--dim);font-size:clamp(11px,1.8vh,14px);
+    font-weight:600;letter-spacing:.04em;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 12px}
+  .hint{color:var(--dim);font-size:clamp(10px,1.7vh,13px);line-height:1.5;max-width:40ch;margin:0}
+  .err{color:#fca5a5;font-size:clamp(11px,1.8vh,14px);max-width:44ch;line-height:1.45;margin:0;display:none}
+
   body.modi #gear, body.modi #quitBtn{display:none!important}
   .brand{font-size:clamp(10px,1.7vh,14px);letter-spacing:.42em;color:var(--dim);font-weight:700;text-transform:uppercase}
   #gate h1{margin:0;font-size:clamp(30px,7vh,64px);font-weight:750;letter-spacing:-.03em}
@@ -234,7 +263,8 @@
 
   @media (max-height:360px){
     .chartWrap{height:clamp(40px,14vh,70px)}
-    #gate{gap:1.1vh;padding:12px}
+    .gateIn{gap:1.1vh}
+    .gateScroll{padding-top:8px;padding-bottom:8px}
     .goalPick{gap:4px}
     .stepBtn{width:48px;height:48px}
   }
@@ -293,44 +323,62 @@
 <button id="quitBtn" aria-label="Modi" title="Modi &amp; Start">☰</button>
 
 <div id="gate">
-  <div class="brand">cardiostrong · Baltic Rower Pro</div>
-  <h1>Live-Anzeige</h1>
-  <p class="sub">Konsole einschalten, dann Verbinden. Die Konsole wird beim nächsten Mal automatisch gefunden.</p>
-  <div class="goalPick">
-    <span class="lbl">Distanz-Ziel</span>
-    <div class="goalBox" data-goals></div>
-    <div class="ivBox" data-ivs></div>
-    <div class="ivBox" data-tgs></div>
-    <div class="ivCustom">
-      <div class="hfRow"><span class="kv">Arbeit s</span><input id="cArb" type="number" inputmode="numeric"><span class="kv">Pause s</span><input id="cRest" type="number" inputmode="numeric"><span class="kv">Runden</span><input id="cRds" type="number" inputmode="numeric"></div>
-      <div class="hfRow"><span class="kv">Warm-up min</span><input id="cWarm" type="number" inputmode="numeric"><span class="kv">Cool-down min</span><input id="cCool" type="number" inputmode="numeric"></div>
-    </div>
-    <div class="hfBox">
-      <span class="kv">Ziel-Split /500 m (Pacer, leer = aus)</span>
-      <input id="paceInput" placeholder="z. B. 2:00" style="width:116px">
-    </div>
-    <div class="hfBox">
-    <span class="kv">Pulszonen (% von Max-Puls)</span>
-    <div class="hfRow">
-      <input id="hfInput" type="number" inputmode="numeric" min="100" max="230" placeholder="Max-Puls">
-      <span class="kv">oder Alter</span>
-      <input id="ageInput" type="number" inputmode="numeric" min="10" max="99" placeholder="Alter">
-    </div>
-    <span class="kv" id="hfInfo"></span>
+  <div class="gateScroll">
+    <div class="gateIn">
+      <div class="gateHead">
+        <div class="brand">cardiostrong · Baltic Rower Pro</div>
+        <h1>Live-Anzeige</h1>
+        <p class="sub">Konsole einschalten, dann Verbinden. Die Konsole wird beim nächsten Mal automatisch gefunden.</p>
+      </div>
+      <div class="modes">
+        <section class="mSec">
+          <h3 class="mLbl">Distanz-Ziel</h3>
+          <div class="goalBox" data-goals></div>
+        </section>
+        <section class="mSec">
+          <div class="ivBox" data-ivs></div>
+          <div class="ivCustom">
+            <label><span class="kv">Arbeit s</span><input id="cArb" type="number" inputmode="numeric"></label>
+            <label><span class="kv">Pause s</span><input id="cRest" type="number" inputmode="numeric"></label>
+            <label><span class="kv">Runden</span><input id="cRds" type="number" inputmode="numeric"></label>
+            <label><span class="kv">Warm-up min</span><input id="cWarm" type="number" inputmode="numeric"></label>
+            <label><span class="kv">Cool-down min</span><input id="cCool" type="number" inputmode="numeric"></label>
+          </div>
+        </section>
+        <section class="mSec">
+          <div class="ivBox" data-tgs></div>
+        </section>
+        <section class="mSec">
+          <h3 class="mLbl">Ziel-Split /500 m</h3>
+          <div class="hfRow"><input id="paceInput" placeholder="z. B. 2:00"></div>
+          <span class="kv">Pacer, leer = aus</span>
+        </section>
+        <section class="mSec">
+          <h3 class="mLbl">Pulszonen (% von Max-Puls)</h3>
+          <div class="hfRow">
+            <input id="hfInput" type="number" inputmode="numeric" min="100" max="230" placeholder="Max-Puls">
+            <span class="kv">oder Alter</span>
+            <input id="ageInput" type="number" inputmode="numeric" min="10" max="99" placeholder="Alter">
+          </div>
+          <span class="kv" id="hfInfo"></span>
+        </section>
+      </div>
+      <p class="hint" id="buildTag" style="font-size:11px;opacity:.7"></p>
     </div>
   </div>
-  <button id="connect">Verbinden</button>
-  <button class="btn primary" id="gateBack" style="display:none;padding:12px 36px;font-size:15px">Zurück zu den Werten</button>
-  <button class="link" id="gateDisconnect" style="display:none">Verbindung trennen</button>
-  <p class="err" id="errBox"></p>
-  <p class="hint" id="autoMsg" style="display:none;color:var(--split)"></p>
-  <div class="row" style="justify-content:center">
-    <button class="link" id="connectPick">anderes Gerät</button>
-    <button class="link" id="connectAny">alle Geräte</button>
-    <button class="link" id="diagBtn">Diagnose</button>
-    <button class="link histOpen">Verlauf</button>
+  <div class="gateFoot">
+    <p class="err" id="errBox"></p>
+    <p class="hint" id="autoMsg" style="display:none;color:var(--split)"></p>
+    <button id="connect">Verbinden</button>
+    <button class="btn primary" id="gateBack" style="display:none">Fertig</button>
+    <div class="row gateLinks">
+      <button class="link" id="connectPick">anderes Gerät</button>
+      <button class="link" id="connectAny">alle Geräte</button>
+      <button class="link" id="diagBtn">Diagnose</button>
+      <button class="link histOpen">Verlauf</button>
+      <button class="link" id="gateDisconnect" style="display:none">Verbindung trennen</button>
+    </div>
   </div>
-  <p class="hint" id="buildTag" style="font-size:11px;opacity:.7"></p>
 </div>
 
 <div id="histSheet">
@@ -413,7 +461,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.35";
+const BUILD       = "v.36";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Intervall-Presets: work/rest in Sekunden, rounds = Anzahl Runden
@@ -1977,10 +2025,10 @@ function updateIvUI(){
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
   const ce = document.querySelector(".ivCustom");
-  if (ce) ce.style.display = S.ivKey === "custom" ? "" : "none";
+  if (ce) ce.style.display = S.ivKey === "custom" ? "flex" : "none";
 }
 document.querySelectorAll("[data-ivs]").forEach(el => {
-  el.innerHTML = `<div class="kv">Intervall</div><div class="chips">` +
+  el.innerHTML = `<h3 class="mLbl">Intervall</h3><div class="chips">` +
     IV_PRESETS.map(p => `<button type="button" class="chip" data-iv="${p.key}" aria-pressed="false">${p.label}</button>`).join("") +
     `</div>`;
 });
@@ -2044,7 +2092,7 @@ function updateTgUI(){
   });
 }
 document.querySelectorAll("[data-tgs]").forEach(el => {
-  el.innerHTML = `<div class="kv">Zeit-Ziel</div><div class="chips">` +
+  el.innerHTML = `<h3 class="mLbl">Zeit-Ziel</h3><div class="chips">` +
     TG_PRESETS.map(m => `<button type="button" class="chip" data-tg="${m}" aria-pressed="false">${m ? m + " min" : "Aus"}</button>`).join("") +
     `</div>`;
 });

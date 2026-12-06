@@ -96,8 +96,8 @@ dann `http://localhost:8000` öffnen.
    nicht erreichbar, sucht die App im Hintergrund weiter.
 4. Losrudern.
 5. **Modi umschalten, ohne zu trennen:** ☰ neben dem Zahnrad (oben links auf der Werteseite)
-   öffnet die Modi-Seite. „Zurück zu den Werten“ bringt dich zurück, „Verbindung trennen“
-   beendet die Verbindung.
+   öffnet die Modi-Seite. Auswahl wirkt sofort; „Fertig“ (unten, immer sichtbar) bringt dich zurück
+   zu den Werten, „Verbindung trennen“ beendet die Verbindung.
 6. Zahnrad oben links: Diagnose, Vollbild, Verlauf, Signalton testen.
 
 ### Modi
