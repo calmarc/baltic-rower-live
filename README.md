@@ -121,8 +121,6 @@ Zeit-Ziel und Intervall starten mit dem ersten Zug, nicht schon beim Auswählen.
 
 Die Intervall-Farben in der Zeit-Kachel: Arbeit rot, Pause blau, Bereit und Warm-up gelb.
 
-![Live-Anzeige mit Intervall (Demo-Werte)](docs/anzeige.png)
-
 ### Zeit-Reset
 
 Ein Tipp auf die Zeit-Kachel setzt Zeit, Distanz, Züge, Split, Ø-Split, Diagramme und das
@@ -206,7 +204,7 @@ index.html            die ganze App (HTML/CSS/JS, keine Abhängigkeiten)
 manifest.webmanifest  Homescreen-Eintrag, Querformat
 icon-192/512.png      Icons
 serve.py              lokaler HTTPS-Server mit selbstsigniertem Zertifikat
-docs/                 Screenshots für dieses README
+docs/                 Screenshots für dieses README (Modi-Seite)
 ```
 
 ## Grenzen
