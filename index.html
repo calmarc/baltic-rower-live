@@ -55,14 +55,14 @@
   .top{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:0}
   .topL,.topR{display:flex;align-items:center;gap:10px;min-width:0}
   .topR{flex-shrink:0}
-  .topBtn{width:30px;height:30px;padding:0;border-radius:50%;border:1px solid var(--line);flex-shrink:0;
-    background:rgba(13,21,30,.72);color:var(--muted);display:flex;align-items:center;justify-content:center;
-    font-size:14px;line-height:1;cursor:pointer;opacity:.6}
+  .topBtn{width:30px;height:30px;padding:0;border-radius:50%;border:1px solid #2a3f52;flex-shrink:0;
+    background:rgba(13,21,30,.9);color:var(--fg);display:flex;align-items:center;justify-content:center;
+    font-size:14px;line-height:1;cursor:pointer;opacity:.9}
   .stat{display:flex;flex-direction:column;gap:.2vh;min-width:0}
   .stat .lbl{font-size:clamp(9px,1.5vh,13px);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:600}
   .stat .val{font-size:clamp(18px,5.2vh,44px);font-weight:650;line-height:1;letter-spacing:-.01em;white-space:nowrap}
   .top .right{align-items:flex-end;text-align:right}
-  /* Distanz-Ziel (Stepper) */
+  /* Distance goal (stepper) */
   .stepper{display:flex;align-items:center;gap:12px;justify-content:center}
   .stepBtn{appearance:none;width:clamp(52px,9vh,68px);height:clamp(52px,9vh,68px);border-radius:16px;
     border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:clamp(26px,4.5vh,36px);
@@ -89,8 +89,8 @@
   .hero.done .bar i{background:var(--ok)}
   #goalBar{width:100%;height:clamp(18px,3.6vh,30px);border-radius:999px;margin-top:clamp(8px,1.8vh,16px);background:#0a1118}
   #goalBar i{border-radius:999px}
-  .hero .sub{margin-top:clamp(4px,1.2vh,10px);font-size:clamp(11px,2.4vh,19px);font-weight:600;color:var(--muted);
-    letter-spacing:.02em;white-space:nowrap;min-height:1.2em}
+  .hero .sub{margin-top:clamp(4px,1.2vh,10px);font-size:clamp(11px,min(2.4vh,4.4vw),19px);font-weight:600;color:var(--muted);
+    letter-spacing:.02em;white-space:normal;min-height:1.2em}
   .hero .sub b{color:var(--fg);font-weight:700}
   .dot{display:inline-block;width:.6em;height:.6em;border-radius:50%;background:var(--bad);
     vertical-align:middle;margin-right:.45em;box-shadow:0 0 0 0 rgba(52,211,153,.5)}
@@ -105,7 +105,7 @@
     border-radius:8px;padding:8px;font-size:15px;text-align:center}
   #tTime{position:relative}
   .ivBig{position:absolute;right:clamp(10px,2vmin,22px);top:50%;transform:translateY(-50%);text-align:right;
-    font-size:clamp(30px,14vh,110px);font-weight:750;line-height:1;white-space:nowrap;display:none}
+    font-size:clamp(20px,min(10vh,9vw),80px);font-weight:750;line-height:1;white-space:nowrap;display:none}
   #tTime[data-phase="work"] .val,#tTime[data-phase="work"] .ivBig{color:var(--bad)}
   #tTime[data-phase="rest"] .val,#tTime[data-phase="rest"] .ivBig{color:#60a5fa}
   #tTime[data-phase="prep"] .val,#tTime[data-phase="prep"] .ivBig{color:var(--spm)}
@@ -113,7 +113,7 @@
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.45)}70%{box-shadow:0 0 0 .55em rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
   .statusTxt{font-size:clamp(9px,1.6vh,13px);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
 
-  /* Hero-Kacheln */
+  /* Hero tiles */
   .hero{position:relative;display:flex;flex-direction:column;justify-content:center;
     background:linear-gradient(180deg,rgba(255,255,255,.028),rgba(255,255,255,0) 55%);
     border:1px solid var(--line);border-radius:var(--r);padding:clamp(8px,1.8vmin,18px);
@@ -131,7 +131,8 @@
   .ivCustom{display:none;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:10px;width:100%}
   .ivCustom label{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
   .ivCustom input{width:100%;max-width:110px}
-  #splitHero .frac{opacity:.9;font-size:clamp(22px,6.5vh,46px);font-weight:750}   /* Zehntel gut lesbar, passt in die Spalte */
+  #splitHero .big{font-size:clamp(40px,min(26vh,16.5vw),170px)}   /* passt auch auf schmale Displays */
+  #splitHero .frac{opacity:.9;font-size:clamp(22px,6.5vh,46px);font-weight:750}   /* tenths readable, fits the column */
   .hero.dim .big,.hero.dim .frac{color:var(--dim);opacity:.5}
   #distHero .big{color:var(--fg);font-size:clamp(40px,min(15vh,10vw),96px)}
   #distHero .frac{font-size:clamp(20px,6vh,44px)}
@@ -139,13 +140,13 @@
   #distHero.done .big{color:var(--ok)}
   #distHero{cursor:pointer}
 
-  /* Die drei Haupt-Blöcke oben: Split · Schlagzahl · Distanz */
+  /* The three main blocks on top: split · stroke rate · distance */
   .heroes{grid-column:1/-1;display:grid;grid-template-columns:1.25fr .85fr 1.25fr;
     gap:clamp(6px,1.4vmin,14px);min-height:0}
   #spmHero .big{color:var(--spm);font-size:clamp(60px,min(30vh,19vw),190px)}
   #spmHero .unit{position:absolute}
 
-  /* Kachelreihe unten: Zeit und Puls, aus 2 m lesbar */
+  /* Tile row below: time and heart rate, readable from 2 m */
   .tiles{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:clamp(6px,1.4vmin,14px)}
   .tile{background:var(--panel);border:1px solid var(--line-soft);border-radius:clamp(8px,1.2vmin,12px);
     padding:clamp(5px,1.1vmin,12px) clamp(7px,1.4vmin,14px);display:flex;flex-direction:column;gap:.15vh;min-width:0}
@@ -153,7 +154,7 @@
   .tile .val{font-size:clamp(26px,8.6vh,68px);font-weight:700;line-height:1.02;white-space:nowrap}
   .tile .val small{font-size:.55em;font-weight:600;color:var(--muted);margin-left:.15em}
   #tHr .val{color:var(--hr)}
-  /* Zeit und Puls: aus 2 m lesbar */
+  /* time and heart rate: readable from 2 m */
   #tTime .val,#tHr .val{font-size:clamp(44px,min(18vh,12vw),130px);font-weight:750;line-height:1}
   #tTime .lbl,#tHr .lbl{font-size:clamp(11px,2vh,16px)}
   #tHr .val small,#tTime .val small{font-size:.35em}
@@ -168,7 +169,7 @@
   .chartEmpty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
     font-size:clamp(9px,1.6vh,13px);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 
-  /* Modus als reiner Text oben links neben ☰ (kein Knopf) */
+  /* Mode as plain text at the top left next to ☰ (not a button) */
   #modeTag{display:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
     color:#8ff5df;font-size:clamp(12px,2vh,15px);font-weight:650;letter-spacing:.02em}
   #modeTag.has{display:block}
@@ -178,12 +179,12 @@
   #gate{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;
     text-align:center;background:radial-gradient(120% 90% at 50% 0%,#0f1a26 0%,#070b10 62%)}
   #gate.hide{display:none}
-  /* Scrollbarer Inhalt oben, Knöpfe unten immer sichtbar */
+  /* Scrollable content on top, buttons always visible below */
   .gateScroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;
     padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))}
   .gateIn{margin:auto;width:100%;max-width:880px;display:flex;flex-direction:column;align-items:center;gap:clamp(12px,2.4vh,22px)}
   .gateHead{display:flex;flex-direction:column;align-items:center;gap:clamp(2px,.6vh,6px)}
-  /* Knopf immer exakt in der Mitte, Statusmeldung rechts davon */
+  /* Button always exactly centred, status message to its right */
   .footRow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;width:100%}
   .footRow #connect,.footRow #gateBack{grid-column:2}
   .footRow #autoMsg{grid-column:3;justify-self:start;text-align:left;max-width:none}
@@ -194,13 +195,13 @@
   .brand{font-size:clamp(10px,1.7vh,14px);letter-spacing:.42em;color:var(--dim);font-weight:700;text-transform:uppercase}
   #gate h1{margin:0;font-size:clamp(22px,4.4vh,40px);font-weight:750;letter-spacing:-.03em}
   #gate .sub{margin:0;max-width:34ch;color:var(--muted);font-size:clamp(12px,2.1vh,17px);line-height:1.5}
-  /* Modi: einheitliche Karten, einspaltig am Handy, mehrspaltig quer / auf dem Tablet */
+  /* Modes: uniform cards, one column on the phone, several in landscape / on tablets */
   .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;width:100%}
   .mSec{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;
     padding:12px 14px;background:var(--panel);border:1px solid var(--line-soft);border-radius:12px}
   .mLbl{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#d6e4f0;font-weight:750}
   .mSec .chips{justify-content:center}
-  /* Hauptmodi: heller und mit Rahmen · Zusatzoptionen: transparent, gestrichelt */
+  /* Main modes: lighter with a border · add-ons: transparent, dashed */
   .mSec.main{background:#112131;border-color:#23405a}
   .mSec.add{background:transparent;border:1px dashed var(--line)}
   .modeGroup{width:100%;display:flex;flex-direction:column;gap:8px}
@@ -472,10 +473,10 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.46";
+const BUILD       = "v.47";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
-// Intervall-Presets: work/rest in Sekunden, rounds = Anzahl Runden
+// Interval presets: work/rest in seconds, rounds = number of rounds
 const IV_PRESETS = [
   { key: "off",      label: "Off" },
   { key: "tabata",   label: "Tabata 20/10 ×8", work: 20, rest: 10, rounds: 8 },
@@ -486,10 +487,10 @@ const IV_PRESETS = [
   { key: "4-2",      label: "4/2 min ×4",      work: 240, rest: 120, rounds: 4 },
   { key: "custom",   label: "Custom" },
 ];
-const GOAL_PRESETS = [0, 100, 200, 400, 500, 1000, 2000, 3000, 5000];   // 0 = aus
+const GOAL_PRESETS = [0, 100, 200, 400, 500, 1000, 2000, 3000, 5000];   // 0 = off
 const GOAL_STEP   = 50, GOAL_MIN = 50, GOAL_MAX = 5000;
 
-let connecting = false;   // läuft gerade ein (Neu-)Aufbau?
+let connecting = false;   // is a (re)connect currently running?
 
 const $ = s => document.querySelector(s);
 const now = () => performance.now();
@@ -533,16 +534,16 @@ const normGoal = v => {
   v = Math.round(v / GOAL_STEP) * GOAL_STEP;
   return v <= 0 ? 0 : clamp(v, GOAL_MIN, GOAL_MAX);
 };
-// Zuletzt gewähltes Distanz-Ziel wiederherstellen
+// Restore the last chosen distance goal
 try { S.goal = normGoal(localStorage.getItem(GOAL_KEY) || 0); } catch(e){}
 try { S.ivKey = localStorage.getItem(IV_KEY) || "off"; } catch(e){ S.ivKey = "off"; }
-S.ivStart = 0;                 // Startzeit des Intervalls (erster Zug)
-let ivLast = -1;               // letzte erkannte Phase (für den Signalton)
-let ivTick = -1;               // letzter 3-2-1-Tick
-let tgTick = -1;               // letzter 3-2-1-Tick beim Zeit-Ziel
-// Zeit-Ziel (Minuten), Ziel-Split (Sekunden /500 m), eigenes Intervall
+S.ivStart = 0;                 // interval start time (first stroke)
+let ivLast = -1;               // last detected phase (for the beep)
+let ivTick = -1;               // last 3-2-1 tick
+let tgTick = -1;               // last 3-2-1 tick for the time goal
+// Time goal (minutes), target split (seconds /500 m), custom interval
 const TG_KEY = "rower.timegoal.v1", PACE_KEY = "rower.pace.v1", IV_CUSTOM_KEY = "rower.ivcustom.v1";
-const SPM_KEY = "rower.spm.v1", SPM_PRESETS = [0, 18, 20, 22, 24, 26, 28];   // Schlagzahl-Ziel, 0 = aus
+const SPM_KEY = "rower.spm.v1", SPM_PRESETS = [0, 18, 20, 22, 24, 26, 28];   // Stroke-rate target, 0 = off
 const TG_PRESETS = [0, 10, 20, 30, 60];
 try { S.tgoal = (Number(localStorage.getItem(TG_KEY)) || 0) * 60; } catch(e){ S.tgoal = 0; }
 try { S.spmGoal = Number(localStorage.getItem(SPM_KEY)) || 0; } catch(e){ S.spmGoal = 0; }
@@ -565,11 +566,11 @@ function logLine(msg){
   if ($("#sheet").classList.contains("on")) $("#diagLog").textContent = rawLog.join("\n");
 }
 
-/* ============ Signalton & Distanz-Ziel ============ */
+/* ============ Beep & distance goal ============ */
 let audioCtx = null;
 
-// Web Audio darf erst nach einer Nutzer-Geste starten. Diese Funktion wird bei
-// jedem Tippen aufgerufen und entsperrt den Ton still im Hintergrund.
+// Web Audio may only start after a user gesture. This function is called on
+// every tap and silently unlocks the sound in the background.
 function ensureAudio(){
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -578,7 +579,7 @@ function ensureAudio(){
   return audioCtx;
 }
 
-// kurzer Tick für den 3-2-1-Countdown
+// short tick for the 3-2-1 countdown
 function tick(){
   const ac = ensureAudio();
   if (!ac || ac.state === "suspended") return;
@@ -616,7 +617,7 @@ async function beep(){
   });
 }
 
-// Alle Ziel-Bedienelemente (Startbildschirm, Ziel-Fenster) synchron halten
+// Keep all goal controls (start screen, goal window) in sync
 function updateGoalUI(){
   document.querySelectorAll("[data-goal]").forEach(b => {
     const on = Number(b.dataset.goal) === S.goal;
@@ -628,9 +629,9 @@ function updateGoalUI(){
   });
 }
 
-// Stepper-Bedienung aufbauen (Schnellwahl-Chips + −/+)
+// Build the stepper controls (quick-pick chips + −/+)
 function buildGoalBox(el){
-  const stepper = el.dataset.goals !== "chips";            // im Modi-Fenster nur Knöpfe
+  const stepper = el.dataset.goals !== "chips";            // only buttons in the modes window
   el.innerHTML =
     (stepper ?
       `<div class="stepper">` +
@@ -647,22 +648,22 @@ function buildGoalBox(el){
 
 function setGoal(v){
   S.goal = normGoal(v);
-  // Distanz-Ziel und Intervall schließen sich aus: ein Ziel schaltet das Intervall ab
+  // Distance goal and interval are mutually exclusive: a goal turns the interval off
   if (S.goal > 0 && S.ivKey !== "off"){
     S.ivKey = "off"; S.ivStart = 0; ivLast = -1; ivTick = -1;
     try { localStorage.setItem(IV_KEY, "off"); } catch(e){}
     updateIvUI();
   }
-  if (S.goal > 0 && S.tgoal) setTimeGoal(0);         // Distanz-Ziel schaltet das Zeit-Ziel ab
-  if (S.goal > 0 && S.spmGoal) setSpmGoal(0);        // … und das Schlagzahl-Ziel
-  // Beim Umschalten mitten in der Fahrt nicht sofort lospiepen.
+  if (S.goal > 0 && S.tgoal) setTimeGoal(0);         // a distance goal turns the time goal off
+  if (S.goal > 0 && S.spmGoal) setSpmGoal(0);        // … and the stroke-rate target
+  // When switching mid-ride, don't beep right away.
   S.goalReached = S.goal > 0 && S.distance >= S.goal;
   try { localStorage.setItem(GOAL_KEY, String(S.goal)); } catch(e){}
   updateGoalUI();
   render();
 }
 
-// −/+ um eine Stufe; bei 50 m → aus, bei aus → 50 m
+// −/+ by one step; at 50 m → off, at off → 50 m
 function stepGoal(dir){
   const g = S.goal;
   const next = dir < 0 ? (g <= GOAL_MIN ? 0 : g - GOAL_STEP)
@@ -684,8 +685,8 @@ function checkGoal(){
 function need(dv, o, n){ if (o + n > dv.byteLength) throw new Error("Frame too short"); }
 
 /*
- * Bit-Belegung nach FTMS-Spec / qdomyos-zwift (unterstützt ICONSOLE+ explizit):
- *   bit0  More Data   (1 = Fortsetzungs-Frame; dann fehlen Stroke Rate/Count)
+ * Bit layout per FTMS spec / qdomyos-zwift (explicitly supports ICONSOLE+):
+ *   bit0  More Data   (1 = continuation frame; then Stroke Rate/Count are missing)
  *   bit1  Avg Stroke Rate
  *   bit2  Total Distance
  *   bit3  Instantaneous Pace
@@ -729,7 +730,7 @@ function parseBike(dv){
   const flags = dv.getUint16(o, true); o += 2;
   const m = { kind:"bike", flags };
 
-  if (!(flags & 1)) {              // More Data = 0 → Instantaneous Speed zuerst
+  if (!(flags & 1)) {              // More Data = 0 → instantaneous speed first
     need(dv,o,2); m.speed = dv.getUint16(o,true)/100; o += 2;
   }
   if (flags & (1<<1)) { need(dv,o,2); m.avgSpeed = dv.getUint16(o,true)/100; o += 2; }
@@ -748,7 +749,7 @@ function parseBike(dv){
   return m;
 }
 
-/* ============ Metriken anwenden ============ */
+/* ============ Apply metrics ============ */
 const ema = (old, val, a) => old ? old * (1-a) + val * a : val;
 
 function applyMetrics(m){
@@ -762,38 +763,38 @@ function applyMetrics(m){
   if (m.kind === "rower") S.source = "FTMS · Rower Data";
   else if (m.kind === "bike") S.source = "FTMS · Indoor Bike Data";
 
-  // Konsolenzeit ist eine Gesamtzeit → Offset (timeOff) abziehen, damit Zeit-Reset wirkt
+  // Console time is a running total → subtract the offset (timeOff) so the time reset works
   if (m.elapsed != null && m.elapsed > 0){
     S.useConsoleClock = true;
     S.consoleEl = m.elapsed;
-    if (m.elapsed < (S.timeOff || 0)) S.timeOff = 0;   // Konsole neu gestartet
+    if (m.elapsed < (S.timeOff || 0)) S.timeOff = 0;   // console restarted
     S.elapsed = Math.max(0, m.elapsed - (S.timeOff || 0));
   } else if (m.elapsed === 0 && S.useConsoleClock){
-    S.consoleEl = 0; S.timeOff = 0; S.elapsed = 0;     // Konsole hat zurückgesetzt
+    S.consoleEl = 0; S.timeOff = 0; S.elapsed = 0;     // console has reset
   } else if (!S.useConsoleClock){
-    // App-Uhr erst ab dem ersten Zug starten (nicht schon beim Verbinden)
+    // start the app clock only with the first stroke (not when connecting)
     if (!S.t0 && S.spm > 0.25) S.t0 = t;
     S.elapsed = S.t0 ? (t - S.t0) / 1000 : 0;
   }
 
-  // Geschwindigkeit: Rower Data hat kein Speed-Feld → aus Pace ableiten
+  // Speed: rower data has no speed field → derive from pace
   if (m.speed != null) S.speed = m.speed > 0 ? ema(S.speed, m.speed, 0.35) : 0;
   else if (m.paceRaw != null && m.paceRaw > 0) S.speed = ema(S.speed, 1800 / m.paceRaw, 0.35);
 
-  // Schlagfrequenz: die Konsole sendet zwischen den Zügen auch 0 → nur positive Werte übernehmen
+  // Stroke rate: the console also sends 0 between strokes → only accept positive values
   if (m.spm != null && isFinite(m.spm) && m.spm > 0.25){
     S.spm = ema(S.spm, clamp(m.spm, 0, 90), 0.45);
     S.lastStrokeAt = t;
   }
   if (S.lastStrokeAt && t - S.lastStrokeAt > 3000) S.spm = 0;
-  if (!S.gt0 && S.spm > 0.25) S.gt0 = t;                 // Trainingsuhr startet beim ersten Zug
+  if (!S.gt0 && S.spm > 0.25) S.gt0 = t;                 // training clock starts with the first stroke
   if (m.strokes != null){
     S.rawStrokes = m.strokes;
     if (m.strokes < (S.strokeOff || 0)) S.strokeOff = 0;
     S.strokes = Math.max(S.strokes, m.strokes - (S.strokeOff || 0));
   }
 
-  // Split / Pace: die Konsole liefert Sekunden pro 500 m direkt
+  // Split / pace: the console delivers seconds per 500 m directly
   if (m.paceRaw != null){
     if (m.paceRaw === 0 || m.paceRaw === 0xffff){
       S.split = 0; S.speed = 0;
@@ -806,14 +807,14 @@ function applyMetrics(m){
     S.split = ema(S.split, 1800 / S.speed, 0.18);
   }
 
-  // Distanz: das FTMS-Distanzfeld dieser Konsole ist gültig
-  // (Konsolen-Distanz ist eine Gesamtdistanz → distOff abziehen, damit der Reset auf 0 wirkt)
+  // Distance: this console's FTMS distance field is valid
+  // (console distance is a running total → subtract distOff so the reset to 0 works)
   if (m.distance != null){
     S.rawDist = m.distance;
-    if (m.distance < (S.distOff || 0)) S.distOff = 0;   // Konsole neu gestartet
+    if (m.distance < (S.distOff || 0)) S.distOff = 0;   // console restarted
     const d = Math.max(0, m.distance - (S.distOff || 0));
     if (S.distance > 0 && d < S.distance - 50){
-      S.distance = d;                              // neues Programm / Reset
+      S.distance = d;                              // new program / reset
       S.goalReached = false;
     } else {
       S.distance = Math.max(S.distance, d);
@@ -829,24 +830,24 @@ function applyMetrics(m){
   }
   if (m.hr != null && m.hr > 0) S.hr = m.hr;
   if (m.kcal != null) S.kcal = m.kcal;
-  // FTMS meldet bei dieser Konsole offenbar nur einen Standardwert (1).
-  // Sobald der Hersteller-Frame eine Stufe liefert, hat dieser Vorrang.
+  // FTMS apparently only reports a default value (1) on this console.
+  // As soon as the manufacturer frame provides a level, it takes priority.
   if (m.res != null && !S.resVendor) S.res = m.res;
 
-  // Referenzpunkt für Ø-Split: ab 7 s Fahrzeit (Anlauf nicht mitrechnen)
+  // reference point for average split: from 7 s of ride time (ignore the run-up)
   if (!S.avgRef && S.activeT >= 7 && S.distance > 0) S.avgRef = { e: S.activeT, d: S.distance };
 
   checkGoal();
 }
 
-// Ø-Split: Zeit und Distanz seit dem Referenzpunkt (sonst ab Start)
+// average split: time and distance since the reference point (otherwise from the start)
 function avgSplitOf(e, d, ref){
   if (ref && d - ref.d > 20) return (e - ref.e) / (d - ref.d) * 500;
   return d > 20 && e > 10 ? e / d * 500 : null;
 }
 
 /* ============ Rendering ============ */
-// Leistung gleitend über ~8 s (ca. 4 Züge) mitteln, sonst springt der Wert zwischen Zug und Rückführung
+// average power over ~8 s (about 4 strokes), otherwise the value jumps between stroke and recovery
 const wBuf = [];
 function smoothWatts(){
   const t = now(), cut = t - 8000;
@@ -854,8 +855,8 @@ function smoothWatts(){
   if (!wBuf.length || t - wBuf[wBuf.length-1].t > 3000) return null;
   return wBuf.reduce((a, b) => a + b.w, 0) / wBuf.length;
 }
-// Split-Anzeige: Geschwindigkeit der letzten 6 s mitteln, daraus den Split rechnen
-// (Mittelwert der Geschwindigkeit, nicht der Split-Werte – sonst verzerren langsame Phasen)
+// split display: average the speed of the last 6 s, then compute the split
+// (average of the speed, not of the split values – otherwise slow phases distort it)
 const spBuf = [];
 function smoothSplit(){
   const t = now(), cut = t - 6000;
@@ -864,7 +865,7 @@ function smoothSplit(){
   const v = spBuf.reduce((a, b) => a + b.v, 0) / spBuf.length;
   return v > 0.05 ? 500 / v : 0;
 }
-// Pulszonen: 70 % / 85 % von Max-Puls; ohne Max-Puls feste Grenzen 120/150
+// HR zones: 70 % / 85 % of max HR; without max HR fixed limits 120/150
 const HF_KEY = "rower.hfmax.v1";
 try { S.hfmax = Number(localStorage.getItem(HF_KEY)) || 0; } catch(e){ S.hfmax = 0; }
 function zoneBounds(){
@@ -878,11 +879,11 @@ function render(){
   const fresh = S.lastFrame && (t - S.lastFrame) < 3000;
 
   checkLaps();
-  // Intervall: sobald der erste Zug kommt, läuft der Countdown
+  // interval: the countdown starts as soon as the first stroke comes
   if (!S.ivStart && ivCfg().work && S.spm > 0) S.ivStart = t;
   const iv = ivState(t);
   const tt = $("#tTime");
-  const ivWait = !iv && !S.tgoal && !!ivCfg().work;   // Intervall gewählt, Start erst mit dem ersten Zug
+  const ivWait = !iv && !S.tgoal && !!ivCfg().work;   // interval selected, start only with the first stroke
   if (iv && iv.done){
     setText("vTimeLbl", "Interval fertig");
     setText("vIvBig", "✓");
@@ -895,8 +896,8 @@ function render(){
     setText("vIvBig", `${iv.round}/${iv.rounds}`);
     setText("vTime", fmtTime(iv.left));
     tt.dataset.phase = iv.type === "work" ? "work" : iv.type === "rest" ? "rest" : "prep";
-    if (iv.idx !== ivLast){ ivLast = iv.idx; beep(); }                                  // Phasenwechsel
-    if (iv.left <= 3 && iv.left >= 1 && ivTick !== iv.idx * 10 + iv.left){              // Ticks 3-2-1
+    if (iv.idx !== ivLast){ ivLast = iv.idx; beep(); }                                  // phase change
+    if (iv.left <= 3 && iv.left >= 1 && ivTick !== iv.idx * 10 + iv.left){              // ticks 3-2-1
       ivTick = iv.idx * 10 + iv.left; tick();
     }
   } else if (ivWait){
@@ -932,39 +933,39 @@ function render(){
   const spmOut = spmIn && Math.abs(S.spm - S.spmGoal) > 2;
   $("#spmHero").classList.toggle("tgtOk", spmIn && !spmOut);
   $("#spmHero").classList.toggle("tgtOut", spmOut);
-  if (spmOut && !S.spmOut && t - (S.spmBeepT || 0) > 8000){ S.spmBeepT = t; beep(); }   // einmal beim Verlassen des Bands
+  if (spmOut && !S.spmOut && t - (S.spmBeepT || 0) > 8000){ S.spmBeepT = t; beep(); }   // once when leaving the band
   S.spmOut = spmOut;
   setText("vStroke", S.strokes > 3 && S.distance > 10 ? `${(S.distance / S.strokes).toFixed(1)} m per stroke` : "");
 
-  // Split (Hauptwert)
+  // Split (main value)
   const spS = fresh ? smoothSplit() : 0;
   const [sp, fr] = fmtSplit(spS);
   setText("vSplit", sp);
   setText("vSplitFrac", fresh ? fr : "");
   $("#splitHero").classList.toggle("dim", !spS);
-  // Pacer: Split grün, wenn schneller als das Ziel, sonst rot
+  // pacer: split green when faster than the target, otherwise red
   $("#splitHero").classList.toggle("ahead", !!S.pace && fresh && spS > 0 && spS <= S.pace);
   $("#splitHero").classList.toggle("behind", !!S.pace && fresh && spS > S.pace);
   const avgSplit = avgSplitOf(S.activeT || 0, S.distance, S.avgRef) || 0;
   setText("vAct", S.activeT ? "active " + fmtTime(S.activeT) : "");
   let avgTxt = avgSplit ? `Ø ${fmtSplit(avgSplit)[0]}${fmtSplit(avgSplit)[1]}` : "";
-  if (S.pace){                                        // Ghost: wo wäre ich bei Ziel-Split?
+  if (S.pace){                                        // ghost: where would I be at the target split?
     const d = Math.round(S.distance - clockS(t) * 500 / S.pace);
     avgTxt += `${avgTxt ? " · " : ""}Target ${fmtSplit(S.pace)[0]} ${d >= 0 ? "+" : "−"}${Math.abs(d)} m ${d >= 0 ? "ahead" : "behind"}`;
   }
   setText("vSplitAvg", avgTxt);
 
-  // Distanz bzw. Restdistanz bis zum Ziel (grosse Kachel)
+  // distance or remaining distance to the goal (large tile)
   const done = !!S.goal && (S.goalReached || S.distance >= S.goal);
   const distHero = $("#distHero");
   distHero.classList.toggle("done", done);
-  distHero.classList.toggle("alarm", done);          // Ziel erreicht: Rand blinkt rot
+  distHero.classList.toggle("alarm", done);          // goal reached: border flashes red
   if (S.goal){
     const rem = Math.max(0, Math.ceil(S.goal - S.distance));
     setText("vDistCap", done ? "Goal reached ✓" : "Distance");
     setText("vDistBig", fmtNum(S.distance));
     setText("vDistFrac", `/${fmtNum(S.goal)}`);
-    // Prognose: Restzeit bei aktuellem Tempo
+    // forecast: time left at the current pace
     const eta = spS && rem > 0 ? rem * spS / 500 : null;
     setText("vDistSub", done ? "" : `${fmtNum(rem)} m left${eta ? " · finish in ~ " + fmtTime(eta) : ""}`);
     $("#goalBar").style.display = "block";
@@ -979,11 +980,11 @@ function render(){
   }
 
   // Tiles
-  // Pulszonen: unter Zone-2-Grenze grün, bis Zone-3-Grenze gelb, darüber rot
+  // HR zones: below the zone-2 limit green, up to the zone-3 limit yellow, above that red
   const hrV = fresh && S.hr ? Math.round(S.hr) : null;
   const [zLo, zHi] = zoneBounds();
   const zone = hrV == null ? null : hrV < zLo ? 1 : hrV <= zHi ? 2 : 3;
-  const hrHtml = setUnit("vHr", hrV, "bpm");          // nur bei Änderung neu schreiben
+  const hrHtml = setUnit("vHr", hrV, "bpm");          // only rewrite when changed
   if ($("#vHr").dataset.v !== hrHtml){ $("#vHr").dataset.v = hrHtml; $("#vHr").innerHTML = hrHtml; }
   $("#vHr").style.color = zone == null ? "" : zone === 1 ? "#34d399" : zone === 2 ? "#fbbf24" : "#f87171";
   setText("vHrLbl", zone ? `HR · Zone ${zone}` : "HR");
@@ -992,7 +993,7 @@ function render(){
   const dot = $("#dot"), st = $("#vStatus");
   if (!S.connected) { dot.className = "dot"; st.textContent = "disconnected"; }
   else if (fresh)   { dot.className = "dot live"; st.textContent = "live"; }
-  else if (S.lastFrame && t - S.lastFrame > 10000){ dot.className = "dot lost"; st.textContent = "no data"; }   // Verbindung weg?
+  else if (S.lastFrame && t - S.lastFrame > 10000){ dot.className = "dot lost"; st.textContent = "no data"; }   // connection gone?
   else              { dot.className = "dot stale"; st.textContent = "waiting"; }
   syncGate();
 }
@@ -1001,7 +1002,7 @@ function setUnit(id, val, unit){
   return val == null ? `--<small>${unit}</small>` : `${val}<small>${unit}</small>`;
 }
 
-// Aktive Fahrzeit: zählt nur, solange in den letzten 4 s ein Zug kam (Pausen fallen raus)
+// active ride time: counts only while a stroke came in the last 4 s (pauses are excluded)
 function accActive(t){
   const dt = S.lastAct ? Math.min(1, (t - S.lastAct) / 1000) : 0;
   S.lastAct = t;
@@ -1041,7 +1042,7 @@ function drawChart(){
   if (!W || !H) return;
   ctx.clearRect(0, 0, W, H);
 
-  // Raster
+  // grid
   ctx.strokeStyle = "rgba(255,255,255,.045)";
   ctx.lineWidth = 1;
   for (let i = 1; i < 4; i++){
@@ -1058,7 +1059,7 @@ function drawChart(){
   const vis = samples.filter(s => s.t >= tStart);
   if (vis.length < 2) return;
 
-  // Linie mit Lücken: bei Pausen (kein Wert bzw. > 3 s) wird NICHT verbunden
+  // line with gaps: during pauses (no value or > 3 s) the line is NOT connected
   function line(key, color, lo, hi, fill, invert){
     const yOf = v => {
       const f = (clamp(v, lo, hi) - lo) / (hi - lo);
@@ -1094,7 +1095,7 @@ function drawChart(){
       path();
       ctx.lineWidth = 2; ctx.strokeStyle = color; ctx.stroke();
     }
-    // Punkt am aktuellen Wert am rechten Rand
+    // point at the current value on the right edge
     const lastSeg = segs.filter(p => p.length).pop();
     const end = lastSeg && lastSeg[lastSeg.length-1];
     if (end && end.x > W - 14){
@@ -1110,7 +1111,7 @@ function drawChart(){
   }
   if (splits.length){
     const lo = Math.min(...splits) * .92, hi = Math.max(...splits) * 1.06 + 1;
-    line("split", "rgba(94,234,212,1)", lo, hi, true, true);   // kleiner Split = oben
+    line("split", "rgba(94,234,212,1)", lo, hi, true, true);   // smaller split = top
   }
 }
 
@@ -1135,20 +1136,20 @@ async function connect(opts = {}){
 
   if (connecting){ toast("Connection already in progress …"); return; }
 
-  // Manueller Aufbau hat Vorrang vor der automatischen Suche
+  // a manual connect has priority over the automatic search
   autoOff = false; autoGen++;
   if (autoAbort){ try { autoAbort.abort(); } catch(e){} }
 
-  // 1) Bekannte Konsole direkt verbinden – ohne Gerätedialog (spart Klicks)
+  // 1) connect to a known console directly – without the device dialog (saves taps)
   if (!opts.any && !opts.pick){
     const known = await knownConsole();
     if (known){
-      if (!(await attachUI(known, { auto:true }))) autoLoop();   // weiter suchen, bis sie funkt
+      if (!(await attachUI(known, { auto:true }))) autoLoop();   // keep searching until it transmits
       return;
     }
   }
 
-  // 2) Sonst Gerätedialog (Chrome merkt sich das Gerät danach)
+  // 2) otherwise the device dialog (Chrome remembers the device afterwards)
   const filters = opts.any ? null : [
     { services: [FTMS] },
     { namePrefix: "ICONSOLE" },
@@ -1162,7 +1163,7 @@ async function connect(opts = {}){
       ? { filters, optionalServices: [FTMS, VENDOR, HR_SERVICE] }
       : { acceptAllDevices: true, optionalServices: [FTMS, VENDOR, HR_SERVICE] });
   } catch (e){
-    if (e && e.name === "NotFoundError") return;    // Nutzer hat abgebrochen
+    if (e && e.name === "NotFoundError") return;    // user cancelled
     err.textContent = e.message || String(e); err.style.display = "block";
     return;
   }
@@ -1170,7 +1171,7 @@ async function connect(opts = {}){
   await attachUI(device);
 }
 
-// Zuletzt benutzte bzw. von Chrome freigegebene Konsole finden (ohne Dialog)
+// find the last used or Chrome-granted console (without a dialog)
 async function knownConsole(){
   if (S.device && isConsole(S.device)) return S.device;
   if (!navigator.bluetooth.getDevices) return null;
@@ -1178,7 +1179,7 @@ async function knownConsole(){
   catch(e){ return null; }
 }
 
-// Verbindung zu einem Gerät aufbauen inkl. UI-Zustand. auto = ohne Nutzeraktion.
+// connect to a device including UI state. auto = without user action.
 async function attachUI(device, opts = {}){
   const err = $("#errBox");
   const btn = $("#connect");
@@ -1211,7 +1212,7 @@ async function attachUI(device, opts = {}){
   }
 }
 
-/* ============ Automatisch verbinden ============ */
+/* ============ Auto-connect ============ */
 let autoOff = false, autoRun = false, autoGen = 0, autoAbort = null;
 const isConsole = d => /^(ICONSOLE|i-?console)/i.test((d && d.name) || "");
 function setAutoMsg(t){
@@ -1220,7 +1221,7 @@ function setAutoMsg(t){
   el.style.display = t ? "block" : "none";
 }
 
-// Wartet, bis das Gerät funkt (in Reichweite ist), maximal ms Millisekunden.
+// Waits until the device transmits (is in range), at most ms milliseconds.
 function waitAdvert(d, ms){
   return new Promise(res => {
     const ac = new AbortController();
@@ -1251,10 +1252,10 @@ async function autoLoop(){
       if (!d && navigator.bluetooth.getDevices){
         try {
           const l = await navigator.bluetooth.getDevices();
-          d = l.find(isConsole);                 // nur die Konsole, nie ein fremdes Gerät
+          d = l.find(isConsole);                 // only the console, never a foreign device
         } catch(e){}
       }
-      if (!d) return;                         // noch kein Gerät bekannt → einmal manuell verbinden
+      if (!d) return;                         // no device known yet → connect manually once
       if (!alive()) break;
       setAutoMsg("Searching for console …");
       if (d.watchAdvertisements) await waitAdvert(d, 15000);
@@ -1270,10 +1271,10 @@ async function autoLoop(){
 }
 
 async function attach(device){
-  // Alte Verbindung lösen, ohne dass deren "disconnected"-Event den Neuaufbau stört
+  // release the old connection without its "disconnected" event disturbing the reconnect
   if (S.device){
     releaseDevice();
-    await sleep(200);              // dem Android-Stack Zeit zum Trennen geben
+    await sleep(200);              // give the Android stack time to disconnect
   }
 
   resetSession();
@@ -1292,15 +1293,15 @@ async function attach(device){
   $("#live").classList.add("on");
   render();
 
-  // FTMS suchen (mit Wiederholung, weil Android nach einer abgebrochenen
-  // Verbindung manchmal eine leere Service-Liste aus dem Cache liefert)
+  // look for FTMS (with retries, because after an aborted
+  // connection Android sometimes returns an empty service list from the cache)
   const ftms = await findFTMS(server);
 
   if (!S.device || !S.device.gatt.connected){
     throw new Error("The console disconnected while connecting.");
   }
 
-  // Zusätzlich alle erlaubten Services für die Diagnose auflisten
+  // additionally list all allowed services for diagnostics
   let services = [];
   try { services = await server.getPrimaryServices(); }
   catch(e){ logLine("Services not readable: " + (e.message || e)); }
@@ -1334,12 +1335,12 @@ async function attach(device){
     return;
   }
 
-  // Characteristics des FTMS
+  // FTMS characteristics
   let chars = [];
   try { chars = await ftms.getCharacteristics(); }
   catch(e){ logLine("FTMS characteristics not readable: " + (e.message || e)); }
 
-  // Fallback: Rower Data direkt holen
+  // fallback: read rower data directly
   if (!chars.length){
     try { chars = [await ftms.getCharacteristic(CHAR_ROWER)]; } catch(e){}
   }
@@ -1373,7 +1374,7 @@ async function attach(device){
     toast("No rower data — open diagnostics");
     openSheet();
   } else {
-    // Falls die Konsole erst während eines Programms sendet
+    // in case the console only sends during a program
     setTimeout(() => {
       if (S.connected && now() - S.lastFrame > 4500){
         logLine("No rower data yet — start a program on the console or start rowing.");
@@ -1381,17 +1382,17 @@ async function attach(device){
     }, 5000);
   }
 
-  // Pulsgurt am selben Gerät? (selten)
+  // heart-rate strap on the same device? (rare)
   try {
     const hr = await server.getPrimaryService(HR_SERVICE);
     const hrc = await hr.getCharacteristic(HR_CHAR);
     await subscribe(hrc);
   } catch(e){}
 
-  // Widerstandsstufe aus dem Hersteller-Protokoll lesen (FTMS liefert hier nur 1)
+  // read the resistance level from the manufacturer protocol (FTMS only reports 1 here)
   vendorStart();
 
-  // Steuerung anfordern (nur wenn die Konsole einen Control Point hat)
+  // request control (only if the console has a control point)
   setTimeout(requestControl, 400);
 }
 
@@ -1405,7 +1406,7 @@ async function connectGatt(device){
     try {
       logLine(`GATT connecting (attempt ${attempt}/3) …`);
       const server = await device.gatt.connect();
-      await sleep(250);                         // kurz warten, ob die Verbindung hält
+      await sleep(250);                         // short wait to see whether the connection holds
       if (device.gatt.connected) return server;
       logLine("Disconnected right after connecting.");
     } catch (e){
@@ -1504,7 +1505,7 @@ async function requestControl(){
 }
 
 function onDisconnected(ev){
-  if (ev && ev.target && ev.target !== S.device) return;   // alte Verbindung
+  if (ev && ev.target && ev.target !== S.device) return;   // old connection
   if (connecting){ logLine("Old connection closed (ignored)"); return; }
   logLine("Disconnected");
   sessSave();
@@ -1516,13 +1517,13 @@ function onDisconnected(ev){
   $("#live").classList.remove("on");
   $("#errBox").style.display = "none";
   toast("Disconnected");
-  setTimeout(autoLoop, 1500);               // automatisch neu verbinden
+  setTimeout(autoLoop, 1500);               // reconnect automatically
 }
 
 function releaseDevice(){
   const d = S.device;
   if (!d) return;
-  // Listener zuerst entfernen, damit das Trennen keinen Neuaufbau stört
+  // remove listeners first so the disconnect does not disturb a reconnect
   try { d.removeEventListener("gattserverdisconnected", onDisconnected); } catch(e){}
   try { if (d.gatt && d.gatt.connected) d.gatt.disconnect(); } catch(e){}
 }
@@ -1565,14 +1566,14 @@ function resetSession(){
   wBuf.length = 0;
 }
 
-// Tipp auf die Zeit-Kachel: Zeit, Distanz, Züge, Split, Ø-Split und Grafiken auf 0.
-// Das Distanz-Ziel (S.goal) bleibt eingestellt.
+// Tap on the time tile: time, distance, strokes, split, average split and charts to 0.
+// The distance goal (S.goal) stays set.
 function resetTrip(){
-  // Fahrten unter 60 s (z. B. Start verpasst) werden nicht im Verlauf behalten
+  // rides under 60 s (e.g. start missed) are not kept in the history
   if (sess && S.elapsed < 60){
     try { localStorage.setItem(SESS_KEY, JSON.stringify(loadSess().filter(x => x.id !== sess.id))); } catch(e){}
   } else {
-    sessSave();                                      // bisherige Fahrt sichern (Verlauf)
+    sessSave();                                      // save the ride so far (history)
   }
   S.timeOff = S.consoleEl || 0;
   S.strokeOff = S.rawStrokes || 0;
@@ -1583,12 +1584,12 @@ function resetTrip(){
   S.lapMark = 0; S.lapT = 0; S.lapD = 0;
   S.distance = 0; S.goalReached = false;
   S.activeT = 0; S.lastAct = 0;
-  S.avgRef = null;                                   // Ø-Split wird ab Start neu berechnet
+  S.avgRef = null;                                   // average split is recalculated from the start
   S.strokes = 0; S.spm = 0; S.lastStrokeAt = 0;
   S.split = 0; S.speed = 0;
   spBuf.length = 0; samples.length = 0; wBuf.length = 0;
   S.wSum = S.wN = S.wAvg = 0;
-  sessStart();                                       // neuer Verlaufseintrag
+  sessStart();                                       // new history entry
   logLine("Time reset: time, distance and values to 0 (goal stays)");
 }
 $("#tTime").addEventListener("click", resetTrip);
@@ -1598,12 +1599,12 @@ function cleanup(){
   resetSession();
 }
 
-/* ============ Hersteller-Protokoll (0xFFF0) ============ */
+/* ============ Manufacturer protocol (0xFFF0) ============ */
 /*
- * Die FTMS-"Resistance Level"-Angabe dieser Konsole bleibt konstant bei 1.
- * Die tatsächlich am Gerät eingestellte Stufe steckt im Hersteller-Telegramm
- *   f0 b2 ...   (21 Byte, Stufe = Byte[18] - 1)
- * Das Telegramm wird mit einem Lese-Request (f0 a2 01 01 94) angefordert.
+ * The FTMS "Resistance Level" value of this console stays constant at 1.
+ * The level actually set on the device is in the manufacturer message
+ *   f0 b2 ...   (21 bytes, level = byte[18] - 1)
+ * The message is requested with a read request (f0 a2 01 01 94).
  */
 const VENDOR_HELLO = new Uint8Array([0xf0,0xa0,0x00,0x00,0x90]);
 const VENDOR_PING = new Uint8Array([0xf0,0xa0,0x01,0x01,0x92]);
@@ -1622,8 +1623,8 @@ async function vendorWrite(pkt){
   const w = S.vendor && S.vendor.w;
   if (!w) return false;
 
-  // Je nach Characteristic ist Schreiben mit oder ohne Response erlaubt.
-  // Beides der Reihe nach versuchen – Android lehnt sonst gelegentlich ab.
+  // Depending on the characteristic, writing with or without response is allowed.
+  // try both in turn – otherwise Android occasionally rejects it.
   const attempts = [];
   if (w.properties.write)
     attempts.push(() => w.writeValueWithResponse(pkt));
@@ -1642,7 +1643,7 @@ async function vendorWrite(pkt){
   return false;
 }
 
-const vendorBufs = new WeakMap();   // pro Characteristic, BLE kann 21-Byte-Frames aufteilen
+const vendorBufs = new WeakMap();   // per characteristic, BLE can split 21-byte frames
 
 function onVendor(ev){
   const dv = ev.target.value;
@@ -1656,7 +1657,7 @@ function onVendor(ev){
       logLine(`Vendor b7: client=${u8[2]} meter=${u8[3]} param=${u8[4]}`);
   }
 
-  // aneinanderhängen und nach dem Telemetrie-Kopf f0 b2 suchen
+  // append and search for the telemetry header f0 b2
   let vendorBuf = vendorBufs.get(ev.target) || new Uint8Array(0);
   const merged = new Uint8Array(vendorBuf.length + u8.length);
   merged.set(vendorBuf, 0);
@@ -1669,7 +1670,7 @@ function onVendor(ev){
       if (vendorBuf[i] === 0xf0 && vendorBuf[i+1] === 0xb2){ start = i; break; }
     }
     if (start < 0){
-      // höchstens ein einzelnes f0 als möglicher Anfang behalten
+      // keep at most a single f0 as a possible start
       if (vendorBuf.length && vendorBuf[vendorBuf.length-1] === 0xf0)
         vendorBuf = vendorBuf.slice(vendorBuf.length-1);
       else
@@ -1677,9 +1678,9 @@ function onVendor(ev){
       break;
     }
     if (start > 0) vendorBuf = vendorBuf.slice(start);
-    if (vendorBuf.length < 20) break;             // auf Rest warten
+    if (vendorBuf.length < 20) break;             // wait for the rest
 
-    // Änderungen im Frame protokollieren (hilft, das Widerstands-Byte zu finden)
+    // log changes in the frame (helps find the resistance byte)
     const fr = vendorBuf.slice(0, 21);
     if (S.vendor.lastFrame){
       const ch = [];
@@ -1695,7 +1696,7 @@ function onVendor(ev){
     if (vo && $("#sheet").classList.contains("on"))
       vo.textContent = `last b2 frame:\n${hex(fr)}\nByte[18]=${fr[18]} → level ${fr[18]-1}`;
 
-    // Telemetrie: f0 b2, Stufe steht in Byte 18 (1-basiert kodiert)
+    // telemetry: f0 b2, level is in byte 18 (encoded 1-based)
     const lvl = vendorBuf[18] - 1;
     if (lvl >= 1 && lvl <= 32){
       if (S.vendor.lastRes !== lvl){
@@ -1723,7 +1724,7 @@ function vendorStart(){
         .catch(e => logLine(`Vendor read ${c.uuid.slice(4,8)} failed: ${e.message || e}`));
     }
   }
-  // Bevorzugt FFF2 als Kommando-Kanal, sonst irgendein schreibbarer Characteristic
+  // prefer FFF2 as the command channel, otherwise any writable characteristic
   const writable = chars.filter(c => c.properties.write || c.properties.writeWithoutResponse);
   const w = writable.find(c => /fff2/i.test(c.uuid)) || writable[0];
   const notes = chars.filter(c => c.properties.notify || c.properties.indicate);
@@ -1748,9 +1749,9 @@ function vendorStart(){
       .catch(e => logLine(`Vendor notify ${c.uuid.slice(4,8)} failed: ${e.message || e}`));
   }
 
-  // Die Konsole liefert ihre Telemetrie (b2) erst, wenn der Hersteller-
-  // Workout-Zustand gestartet ist. Deshalb nur wecken und Start/Resume senden –
-  // bewusst KEIN a3/a4 (Programm/Parameter) und kein a6 (Stufe ändern).
+  // The console only delivers its telemetry (b2) once the manufacturer
+  // workout state has started. So only wake it up and send Start/Resume –
+  // deliberately NO a3/a4 (program/parameters) and no a6 (change level).
   setTimeout(async () => {
     if (!S.vendor) return;
     await vendorWrite(VENDOR_HELLO);       await sleep(300);
@@ -1764,7 +1765,7 @@ function vendorStart(){
     await vendorWrite(VENDOR_READ);
     S.vendor.timer = setInterval(() => {
       if (!S.vendor) return;
-      // Stufe kann jederzeit an der Konsole geändert werden → dauerhaft nachfragen
+      // the level can be changed on the console at any time → keep asking
       if (S.vendor.lastRes == null && ++S.vendor.tries === 20)
         logLine("Resistance level not yet found in manufacturer frame (still asking).");
       vendorWrite(VENDOR_READ);
@@ -1802,7 +1803,7 @@ async function vendorSubscribe(){
   out.textContent = "Manufacturer messages subscribed; resistance is read automatically.";
 }
 
-/* ============ Verlauf (Fahrten speichern) ============ */
+/* ============ History (saving rides) ============ */
 const SESS_KEY = "rower.sessions.v1";
 let sess = null, sessLastPt = 0, sessLastSave = 0;
 
@@ -1811,7 +1812,7 @@ function sessStart(){
   sessLastPt = 0;
 }
 
-// alle 2 s: [Zeit s, Split, Watt (geglättet), Puls, Distanz]
+// every 2 s: [time s, split, watts (smoothed), HR, distance]
 function sessPoint(t){
   if (!sess || t - sessLastPt < 2000) return;
   sessLastPt = t;
@@ -1849,7 +1850,7 @@ function sessSummary(s){
   const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
   const watts = s.pts.map(p => p[2]).filter(v => v > 0);
   const hrs   = s.pts.map(p => p[3]).filter(v => v > 0);
-  const zones = [0, 0, 0];                           // Sekunden pro Pulszone (Punkte alle 2 s)
+  const zones = [0, 0, 0];                           // seconds per HR zone (points every 2 s)
   const [zLo, zHi] = zoneBounds();
   for (const p of s.pts){ const h = p[3]; if (h > 0) zones[h < zLo ? 0 : h <= zHi ? 1 : 2] += 2; }
   return {
@@ -1885,7 +1886,7 @@ function renderHist(){
   }).join("");
 }
 
-// Export: TCX (Strava, Garmin Connect) und CSV
+// Export: TCX (Strava, Garmin Connect) and CSV
 function sessToTcx(s){
   const iso = ms => new Date(ms).toISOString();
   const trk = s.pts.map(p => {
@@ -1957,9 +1958,9 @@ function drawHist(pts){
   if (pts.length < 2) return;
   const tMax = Math.max(1, pts[pts.length - 1][0]);
   const x = t => 6 + t / tMax * (W - 12);
-  const PAD_T = 8, PAD_B = 26;                       // Platz oben und unten für die Skala
+  const PAD_T = 8, PAD_B = 26;                       // room at top and bottom for the scale
   const y = f => PAD_T + f * (H - PAD_T - PAD_B);
-  // [Index in pts, Farbe, oben = kleiner Wert?]  Split: kleiner Wert (schneller) = oben
+  // [index in pts, colour, top = smaller value?]  split: smaller value (faster) = top
   const series = [[1, "#5eead4", false], [2, "#f472b6", false], [3, "#fb7185", false]];
   const range = {};
   for (const [idx, col, invert] of series){
@@ -1984,15 +1985,15 @@ function drawHist(pts){
     g.stroke();
   }
 
-  // Skala: Min/Max je Linie in ihrer Farbe, Zeitachse unten
+  // scale: min/max per line in its colour, time axis at the bottom
   g.font = "600 11px system-ui, sans-serif";
   g.textAlign = "left"; g.textBaseline = "top";
   if (range[1]){
     const [a1, b1] = fmtSplit(range[1].lo), [a2, b2] = fmtSplit(range[1].hi);
     g.fillStyle = "#5eead4";
-    g.fillText(`${a1}${b1}`, 6, 0);                  // schnellster Split oben links
+    g.fillText(`${a1}${b1}`, 6, 0);                  // fastest split top left
     g.textBaseline = "bottom";
-    g.fillText(`${a2}${b2}`, 6, H - PAD_B - 2);      // langsamster Split unten links
+    g.fillText(`${a2}${b2}`, 6, H - PAD_B - 2);      // slowest split bottom left
     g.textBaseline = "top";
   }
   g.textAlign = "right";
@@ -2005,7 +2006,7 @@ function drawHist(pts){
   rightLbl(2, "W", "#f472b6", 0, 0);
   rightLbl(3, "bpm", "#fb7185", 14, 14);
 
-  // Zeitachse: ca. 4 Marken
+  // time axis: about 4 marks
   const raw = tMax / 4;
   const step = raw <= 60 ? 60 : Math.ceil(raw / 60) * 60;
   g.font = "500 10px system-ui, sans-serif";
@@ -2020,7 +2021,7 @@ function drawHist(pts){
 }
 
 function openHist(){
-  closeSheet();                                      // Diagnose-Fenster läge sonst darüber
+  closeSheet();                                      // otherwise the diagnostics window would be on top
   renderHist();
   $("#histSheet").classList.add("on");
 }
@@ -2044,15 +2045,15 @@ $("#histBody").addEventListener("click", ev => {
 function openSheet(){ $("#sheet").classList.add("on"); $("#diagLog").textContent = rawLog.join("\n") || "—"; }
 function closeSheet(){ $("#sheet").classList.remove("on"); }
 
-// Intervall-Auswahl (im Ziel-Fenster)
+// interval selection (in the goal window)
 function ivCfg(){
   if (S.ivKey === "custom") return { key: "custom", label: "Custom", ...S.ivCustom };
   return IV_PRESETS.find(p => p.key === S.ivKey) || IV_PRESETS[0];
 }
-// Trainingsuhr für Anzeige, Zeit-Ziel und Pacer: 0 bis zum ersten Zug, dann läuft sie
+// training clock for display, time goal and pacer: 0 until the first stroke, then it runs
 function clockS(t){ return S.gt0 ? (t - S.gt0) / 1000 : 0; }
 
-// Aktiver Modus als Titel oben (neben ☰)
+// Active mode as title at the top (next to ☰)
 let modeTagTxt = null;
 function updateModeTag(){
   const parts = [];
@@ -2084,9 +2085,9 @@ document.querySelectorAll("[data-ivs]").forEach(el => {
     `</div>`;
 });
 function setIv(key){
-  if (key !== "off" && S.goal) setGoal(0);           // ein Interval schaltet das Distance goal ab
-  if (key !== "off" && S.tgoal) setTimeGoal(0);      // … und das Time goal
-  if (key !== "off" && S.spmGoal) setSpmGoal(0);     // … und das Stroke-rate target
+  if (key !== "off" && S.goal) setGoal(0);           // an interval turns the distance goal off
+  if (key !== "off" && S.tgoal) setTimeGoal(0);      // … and the time goal
+  if (key !== "off" && S.spmGoal) setSpmGoal(0);     // … and the stroke-rate target
   S.ivKey = key;
   S.ivStart = 0; ivLast = -1; ivTick = -1;
   try { localStorage.setItem(IV_KEY, key); } catch(e){}
@@ -2101,9 +2102,9 @@ document.addEventListener("click", ev => {
 });
 updateIvUI();
 
-// Vorlauf vor dem ersten Interval ("Ready"), in Sekunden
+// lead-in before the first interval ("Ready"), in seconds
 const IV_PREP = 10;
-// Phasenliste: Vorlauf, dann Work/Rest je Runde – die letzte Rest entfällt
+// phase list: lead-in, then work/rest per round – the last rest is skipped
 function ivPlan(c){
   const ph = [];
   if (IV_PREP) ph.push({ type: "prep", dur: IV_PREP, round: 1 });
@@ -2115,7 +2116,7 @@ function ivPlan(c){
   if (c.cool) ph.push({ type: "cool", dur: c.cool * 60, round: c.rounds });
   return ph;
 }
-// Aktuelle Interval-Phase: null = kein Interval, sonst Phase/Runde/Restsekunden
+// current interval phase: null = no interval, otherwise phase/round/seconds left
 function ivState(t){
   const c = ivCfg();
   if (!c.work || !S.ivStart) return null;
@@ -2129,10 +2130,10 @@ function ivState(t){
   return { done: true, rounds: c.rounds };
 }
 
-// Time goal (Countdown) und eigenes Interval
+// Time goal (countdown) and custom interval
 function setTimeGoal(min){
   S.tgoal = (min || 0) * 60; S.tgReached = false; tgTick = -1;
-  if (S.tgoal) S.gt0 = 0;                                // Countdown startet mit dem nächsten stroke
+  if (S.tgoal) S.gt0 = 0;                                // countdown starts with the next stroke
   if (S.tgoal){ if (S.goal) setGoal(0); if (S.ivKey !== "off") setIv("off"); if (S.spmGoal) setSpmGoal(0); }
   try { localStorage.setItem(TG_KEY, String(min || 0)); } catch(e){}
   updateTgUI(); render();
@@ -2157,7 +2158,7 @@ document.addEventListener("click", ev => {
 });
 updateTgUI();
 
-// Stroke-rate target: Band ±2 spm um das Goal, Anzeige grün/rot, Beep beim Verlassen
+// Stroke-rate target: band ±2 spm around the target, display green/red, beep when leaving
 function setSpmGoal(v){
   S.spmGoal = Number(v) || 0; S.spmOut = false;
   if (S.spmGoal){ if (S.goal) setGoal(0); if (S.ivKey !== "off") setIv("off"); if (S.tgoal) setTimeGoal(0); }
@@ -2184,7 +2185,7 @@ document.addEventListener("click", ev => {
 });
 updateSpmUI();
 
-// Customes Interval: Work/Rest/Rounds/Warm-up/Cool-down speichern
+// Custom interval: save work/rest/rounds/warm-up/cool-down
 const clampN = (v, a, b) => Math.min(b, Math.max(a, Number(v) || 0));
 function setIvCustom(){
   S.ivCustom = {
@@ -2199,7 +2200,7 @@ function setIvCustom(){
 $("#cArb").value = S.ivCustom.work; $("#cRest").value = S.ivCustom.rest; $("#cRds").value = S.ivCustom.rounds;
 $("#cWarm").value = S.ivCustom.warm; $("#cCool").value = S.ivCustom.cool;
 
-// Target split: "m:ss" oder Sekunden, leer = aus
+// Target split: "m:ss" or seconds, empty = off
 function setPace(v){
   const m = String(v).trim().match(/^(\d+):(\d{1,2})$/);
   let sec = m ? Number(m[1]) * 60 + Number(m[2]) : Number(v) || 0;
@@ -2212,7 +2213,7 @@ function setPace(v){
 $("#paceInput").addEventListener("change", ev => setPace(ev.target.value));
 $("#paceInput").value = S.pace ? fmtSplit(S.pace)[0] : "";
 
-// Pro 500 m: Split und Stroke rate als Eintrag in der ride
+// Per 500 m: split and stroke rate as an entry in the ride
 function checkLaps(){
   if (!sess || !S.distance) return;
   const mark = Math.floor(S.distance / 500);
@@ -2227,11 +2228,11 @@ function checkLaps(){
   toast(`${mark * 500} m · ${a}${b} /500 m`);
 }
 
-// Distance goal: Stepper aufbauen (Startbildschirm + Goal-Fenster)
+// Distance goal: build the stepper (start screen + goal window)
 document.querySelectorAll("[data-goals]").forEach(buildGoalBox);
 updateGoalUI();
 
-// Schnellwahl-Chips: Klick direkt auf den Chip
+// quick-pick chips: click the chip directly
 document.addEventListener("click", ev => {
   const c = ev.target.closest(".goalBox [data-goal]");
   if (!c) return;
@@ -2239,7 +2240,7 @@ document.addEventListener("click", ev => {
   setGoal(Number(c.dataset.goal));
 });
 
-// −/+ : beim Halten schnell weiterzählen
+// −/+ : hold to count faster
 let stepT = 0, stepI = 0;
 const stopStep = () => { clearTimeout(stepT); clearInterval(stepI); };
 document.addEventListener("pointerdown", ev => {
@@ -2254,7 +2255,7 @@ document.addEventListener("pointerdown", ev => {
 document.addEventListener("pointerup", stopStep);
 document.addEventListener("pointercancel", stopStep);
 
-// Goal-Fenster: Tap auf die Distance-Kachel
+// goal window: tap the distance tile
 function openGoal(){ $("#goalSheet").classList.add("on"); }
 function closeGoal(){ $("#goalSheet").classList.remove("on"); }
 $("#distHero").addEventListener("click", openGoal);
@@ -2262,16 +2263,16 @@ $("#distHero").addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.
 $("#goalClose").addEventListener("click", closeGoal);
 $("#goalDone").addEventListener("click", closeGoal);
 
-// Ton bei der ersten Berührung entsperren
+// unlock sound on the first touch
 document.addEventListener("pointerdown", ensureAudio, { passive: true });
 document.querySelectorAll(".beepTest").forEach(b =>
   b.addEventListener("click", () => { ensureAudio(); beep(); toast("Beep"); }));
 
-// requestDevice braucht die frische Nutzergeste → zuerst connect(), erst danach Full screen
+// requestDevice needs a fresh user gesture → call connect() first, full screen only afterwards
 $("#connect").addEventListener("click", () => { connect(); goFullscreen(); });
 $("#connectPick").addEventListener("click", () => { connect({ pick: true }); goFullscreen(); });
 $("#connectAny").addEventListener("click", () => { connect({ any: true }); goFullscreen(); });
-// Full screen nachholen, falls es beim Connect not ging
+// retry full screen if it failed while connecting
 document.addEventListener("pointerdown", () => {
   if (S.connected && !document.fullscreenElement) goFullscreen();
 }, { passive:true });
@@ -2279,7 +2280,7 @@ $("#diagBtn").addEventListener("click", openSheet);
 $("#demoBtn").addEventListener("click", () => { location.search = "?demo=1"; });
 $("#sheetClose").addEventListener("click", closeSheet);
 $("#gear").addEventListener("click", openSheet);
-// Max HR bzw. Age eingeben → Zonen neu berechnen
+// enter max HR or age → recalculate zones
 function updateHfUI(){
   const [lo, hi] = zoneBounds();
   $("#hfInfo").textContent = S.hfmax
@@ -2301,7 +2302,7 @@ $("#ageInput").addEventListener("change", ev => {
 updateHfUI();
 $("#hfInput").value = S.hfmax || "";
 
-// Modes-Seite über den Werten öffnen / behind – ohne zu trennen
+// open / close the modes page over the values – without disconnecting
 function syncGate(){
   const c = !!S.connected;
   document.body.classList.toggle("modi", c && !$("#gate").classList.contains("hide"));
@@ -2343,7 +2344,7 @@ $("#actCopy").addEventListener("click", async () => {
     ta.remove();
   }
 });
-// Update: die neue Datei ohne Cache holen, Version vergleichen, dann neu laden
+// Update: fetch the new file without cache, compare versions, then reload
 async function checkUpdate(){
   toast("Checking for update …");
   try {
@@ -2367,8 +2368,8 @@ $("#actDisconnect").addEventListener("click", () => {
 });
 
 function goFullscreen(){
-  // Als installierte App (Home-Bildschirm) ist das Manifest schon Vollbild –
-  // dann keinen Vollbild-Aufruf senden, sonst zeigt Chrome den Hinweis „zum Beenden ziehen“.
+  // As an installed app (home screen) the manifest is already full screen –
+  // then don't send a full-screen request, otherwise Chrome shows the "swipe to exit" hint.
   if (window.matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches) return;
   try {
     const el = document.documentElement;
@@ -2394,7 +2395,7 @@ window.addEventListener("resize", sizeCanvas);
 
 let lastDraw = 0;
 function frame(ts){
-  if (ts - lastDraw > 90){          // ~11 fps reichen für grosse Zahlen
+  if (ts - lastDraw > 90){          // ~11 fps is enough for large numbers
     lastDraw = ts;
     render();
     sample();
@@ -2404,12 +2405,12 @@ function frame(ts){
 }
 requestAnimationFrame(frame);
 
-// Erststart
+// first start
 $("#buildTag").textContent = "Version: " + BUILD;
 render();
 if (!new URLSearchParams(location.search).has("demo")) autoLoop();
 
-/* ============ Demo (Vorschau ohne Gerät) ============ */
+/* ============ Demo (preview without a device) ============ */
 if (new URLSearchParams(location.search).has("demo")){
   $("#gate").classList.add("hide");
   $("#live").classList.add("on");
@@ -2439,7 +2440,7 @@ if (new URLSearchParams(location.search).has("demo")){
   }, 250);
 }
 
-// für Konsole/Debugging
+// for console/debugging
 window.__rower = { S, samples, parseRower, parseBike, parseFrame, matches16, applyMetrics,
   setGoal, checkGoal, beep };
 })();
