@@ -204,6 +204,8 @@ manifest.webmanifest  home-screen entry, landscape
 icon-192/512.png      icons
 serve.py              local HTTPS server with a self-signed certificate
 docs/                 screenshots for this README (modes page)
+package.json           only defines the test script
+tests/modes.test.js   tests for the mode logic (run: npm test, needs Node 18+)
 ```
 
 ## Limits

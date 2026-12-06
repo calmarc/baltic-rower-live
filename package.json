@@ -1,0 +1,8 @@
+{
+  "name": "baltic-rower-live",
+  "private": true,
+  "description": "Live display for the cardiostrong Baltic Rower Pro (single-file web app)",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}

@@ -463,6 +463,46 @@
 (() => {
 "use strict";
 
+/* ---- modes-core: pure mode logic, tested in tests/modes.test.js ---- */
+const Modes = (() => {
+  const OFF = { goal: 0, iv: "off", tg: 0, spm: 0 };        // off values per main mode
+  const isOn = (kind, v) => kind === "iv" ? v !== "off" : Number(v) > 0;
+  // Pick one main mode: it replaces every other one. Picking "off" clears only that mode.
+  function selectMode(state, kind, value){
+    const next = { ...state };
+    if (!isOn(kind, value)){ next[kind] = OFF[kind]; return next; }
+    for (const k of Object.keys(OFF)) next[k] = OFF[k];
+    next[kind] = kind === "iv" ? value : Number(value);
+    return next;
+  }
+  // Interval phases: lead-in, warm-up, work/rest per round (last rest skipped), cool-down
+  function ivPlan(c, prep){
+    const ph = [];
+    if (prep) ph.push({ type: "prep", dur: prep, round: 1 });
+    if (c.warm) ph.push({ type: "warm", dur: c.warm * 60, round: 1 });
+    for (let r = 1; r <= c.rounds; r++){
+      ph.push({ type: "work", dur: c.work, round: r });
+      if (r < c.rounds) ph.push({ type: "rest", dur: c.rest, round: r });
+    }
+    if (c.cool) ph.push({ type: "cool", dur: c.cool * 60, round: c.rounds });
+    return ph;
+  }
+  // Phase at time t (ms): null = no interval running, { done: true } after the last phase
+  function ivState(c, ivStart, t, prep){
+    if (!c.work || !ivStart) return null;
+    let el = (t - ivStart) / 1000;
+    const plan = ivPlan(c, prep);
+    for (let i = 0; i < plan.length; i++){
+      const p = plan[i];
+      if (el < p.dur) return { done: false, type: p.type, round: p.round, rounds: c.rounds, left: Math.ceil(p.dur - el), idx: i };
+      el -= p.dur;
+    }
+    return { done: true, rounds: c.rounds };
+  }
+  return { OFF, isOn, selectMode, ivPlan, ivState };
+})();
+/* ---- /modes-core ---- */
+
 /* ============ Konstanten ============ */
 const FTMS        = 0x1826;
 const CHAR_ROWER  = 0x2ad1;
@@ -473,7 +513,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.47";
+const BUILD       = "v.48";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Interval presets: work/rest in seconds, rounds = number of rounds
@@ -646,22 +686,26 @@ function buildGoalBox(el){
     `</div>`;
 }
 
-function setGoal(v){
-  S.goal = normGoal(v);
-  // Distance goal and interval are mutually exclusive: a goal turns the interval off
-  if (S.goal > 0 && S.ivKey !== "off"){
-    S.ivKey = "off"; S.ivStart = 0; ivLast = -1; ivTick = -1;
-    try { localStorage.setItem(IV_KEY, "off"); } catch(e){}
-    updateIvUI();
-  }
-  if (S.goal > 0 && S.tgoal) setTimeGoal(0);         // a distance goal turns the time goal off
-  if (S.goal > 0 && S.spmGoal) setSpmGoal(0);        // … and the stroke-rate target
-  // When switching mid-ride, don't beep right away.
+// All main modes go through here: Modes.selectMode decides what is on, this applies it
+function applyMode(kind, value){
+  const cur = { goal: S.goal, iv: S.ivKey, tg: Math.round(S.tgoal / 60), spm: S.spmGoal };
+  const v = kind === "goal" ? normGoal(value) : kind === "iv" ? value : (Number(value) || 0);
+  const nx = Modes.selectMode(cur, kind, v);
+  S.goal = nx.goal; S.ivKey = nx.iv; S.tgoal = nx.tg * 60; S.spmGoal = nx.spm;
+  // Changing the goal mid-ride must not beep right away: a goal already passed stays "reached"
   S.goalReached = S.goal > 0 && S.distance >= S.goal;
-  try { localStorage.setItem(GOAL_KEY, String(S.goal)); } catch(e){}
-  updateGoalUI();
-  render();
+  if (nx.iv !== cur.iv || kind === "iv"){ S.ivStart = 0; ivLast = -1; ivTick = -1; }
+  if (nx.tg !== cur.tg || kind === "tg"){ S.tgReached = false; tgTick = -1; if (S.tgoal) S.gt0 = 0; }   // countdown starts with the next stroke
+  if (nx.spm !== cur.spm || kind === "spm") S.spmOut = false;
+  try {
+    localStorage.setItem(GOAL_KEY, String(S.goal));
+    localStorage.setItem(IV_KEY, S.ivKey);
+    localStorage.setItem(TG_KEY, String(nx.tg));
+    localStorage.setItem(SPM_KEY, String(S.spmGoal));
+  } catch(e){}
+  updateGoalUI(); updateIvUI(); updateTgUI(); updateSpmUI(); render();
 }
+function setGoal(v){ applyMode("goal", v); }
 
 // −/+ by one step; at 50 m → off, at off → 50 m
 function stepGoal(dir){
@@ -2084,16 +2128,7 @@ document.querySelectorAll("[data-ivs]").forEach(el => {
     IV_PRESETS.map(p => `<button type="button" class="chip${p.key === "off" ? " offChip" : ""}" data-iv="${p.key}" aria-pressed="false">${p.label}</button>`).join("") +
     `</div>`;
 });
-function setIv(key){
-  if (key !== "off" && S.goal) setGoal(0);           // an interval turns the distance goal off
-  if (key !== "off" && S.tgoal) setTimeGoal(0);      // … and the time goal
-  if (key !== "off" && S.spmGoal) setSpmGoal(0);     // … and the stroke-rate target
-  S.ivKey = key;
-  S.ivStart = 0; ivLast = -1; ivTick = -1;
-  try { localStorage.setItem(IV_KEY, key); } catch(e){}
-  updateIvUI();
-  render();
-}
+function setIv(key){ applyMode("iv", key); }
 document.addEventListener("click", ev => {
   const b = ev.target.closest("[data-iv]");
   if (!b) return;
@@ -2105,39 +2140,12 @@ updateIvUI();
 // lead-in before the first interval ("Ready"), in seconds
 const IV_PREP = 10;
 // phase list: lead-in, then work/rest per round – the last rest is skipped
-function ivPlan(c){
-  const ph = [];
-  if (IV_PREP) ph.push({ type: "prep", dur: IV_PREP, round: 1 });
-  if (c.warm) ph.push({ type: "warm", dur: c.warm * 60, round: 1 });
-  for (let r = 1; r <= c.rounds; r++){
-    ph.push({ type: "work", dur: c.work, round: r });
-    if (r < c.rounds) ph.push({ type: "rest", dur: c.rest, round: r });
-  }
-  if (c.cool) ph.push({ type: "cool", dur: c.cool * 60, round: c.rounds });
-  return ph;
-}
+function ivPlan(c){ return Modes.ivPlan(c, IV_PREP); }
 // current interval phase: null = no interval, otherwise phase/round/seconds left
-function ivState(t){
-  const c = ivCfg();
-  if (!c.work || !S.ivStart) return null;
-  let el = (t - S.ivStart) / 1000;
-  const plan = ivPlan(c);
-  for (let i = 0; i < plan.length; i++){
-    const p = plan[i];
-    if (el < p.dur) return { done: false, type: p.type, round: p.round, rounds: c.rounds, left: Math.ceil(p.dur - el), idx: i };
-    el -= p.dur;
-  }
-  return { done: true, rounds: c.rounds };
-}
+function ivState(t){ return Modes.ivState(ivCfg(), S.ivStart, t, IV_PREP); }
 
 // Time goal (countdown) and custom interval
-function setTimeGoal(min){
-  S.tgoal = (min || 0) * 60; S.tgReached = false; tgTick = -1;
-  if (S.tgoal) S.gt0 = 0;                                // countdown starts with the next stroke
-  if (S.tgoal){ if (S.goal) setGoal(0); if (S.ivKey !== "off") setIv("off"); if (S.spmGoal) setSpmGoal(0); }
-  try { localStorage.setItem(TG_KEY, String(min || 0)); } catch(e){}
-  updateTgUI(); render();
-}
+function setTimeGoal(min){ applyMode("tg", min); }
 function updateTgUI(){
   document.querySelectorAll("[data-tg]").forEach(b => {
     const on = Number(b.dataset.tg) * 60 === S.tgoal;
@@ -2159,12 +2167,7 @@ document.addEventListener("click", ev => {
 updateTgUI();
 
 // Stroke-rate target: band ±2 spm around the target, display green/red, beep when leaving
-function setSpmGoal(v){
-  S.spmGoal = Number(v) || 0; S.spmOut = false;
-  if (S.spmGoal){ if (S.goal) setGoal(0); if (S.ivKey !== "off") setIv("off"); if (S.tgoal) setTimeGoal(0); }
-  try { localStorage.setItem(SPM_KEY, String(S.spmGoal)); } catch(e){}
-  updateSpmUI(); render();
-}
+function setSpmGoal(v){ applyMode("spm", v); }
 function updateSpmUI(){
   document.querySelectorAll("[data-spm]").forEach(b => {
     const on = Number(b.dataset.spm) === S.spmGoal;

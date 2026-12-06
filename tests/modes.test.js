@@ -1,0 +1,96 @@
+// Tests for the pure mode logic in index.html (block "modes-core").
+// Run: node --test tests/
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+const m = html.match(/\/\* ---- modes-core[^\n]*\n([\s\S]*?)\/\* ---- \/modes-core/);
+assert.ok(m, "modes-core block not found in index.html");
+const Modes = vm.runInNewContext(m[1] + "\nModes;", {});
+
+const EMPTY = { goal: 0, iv: "off", tg: 0, spm: 0 };
+// plain-JSON comparison: objects from the vm context have another prototype than the test's
+const same = (a, b) => assert.equal(JSON.stringify(a), JSON.stringify(b));
+const TABATA = { work: 20, rest: 10, rounds: 8 };
+
+test("choosing a main mode turns all others off", () => {
+  const picks = [["goal", 500], ["iv", "tabata"], ["tg", 20], ["spm", 24]];
+  for (const [kind, value] of picks){
+    // start with every other mode on, then pick this one
+    const full = { goal: 1000, iv: "tabata", tg: 10, spm: 22 };
+    const next = Modes.selectMode(full, kind, value);
+    for (const k of Object.keys(EMPTY)){
+      if (k === kind) assert.notEqual(next[k], EMPTY[k], `${kind} should be on`);
+      else assert.equal(next[k], EMPTY[k], `${k} should be off after picking ${kind}`);
+    }
+  }
+});
+
+test("picking off clears only that mode", () => {
+  const state = { goal: 0, iv: "tabata", tg: 20, spm: 0 };
+  same(Modes.selectMode(state, "iv", "off"), { goal: 0, iv: "off", tg: 20, spm: 0 });
+  same(Modes.selectMode(state, "tg", 0), { goal: 0, iv: "tabata", tg: 0, spm: 0 });
+  same(Modes.selectMode(state, "goal", 0), state);
+});
+
+test("at most one main mode is on after any sequence of picks", () => {
+  const options = [
+    ["goal", 0], ["goal", 500], ["iv", "off"], ["iv", "tabata"],
+    ["tg", 0], ["tg", 10], ["spm", 0], ["spm", 24],
+  ];
+  // all sequences of length 3 (8^3 = 512)
+  for (const a of options) for (const b of options) for (const c of options){
+    let state = { ...EMPTY };
+    for (const [kind, value] of [a, b, c]){
+      state = Modes.selectMode(state, kind, value);
+      const on = Object.keys(EMPTY).filter(k => Modes.isOn(k, state[k]));
+      assert.ok(on.length <= 1, `more than one mode on: ${JSON.stringify(state)}`);
+    }
+  }
+});
+
+test("interval plan: lead-in, work/rest, last rest skipped", () => {
+  const plan = Modes.ivPlan(TABATA, 10);
+  assert.equal(plan[0].type, "prep");
+  assert.equal(plan[0].dur, 10);
+  assert.equal(plan.filter(p => p.type === "work").length, 8);
+  assert.equal(plan.filter(p => p.type === "rest").length, 7, "last round has no rest");
+  assert.equal(plan[plan.length - 1].type, "work");
+  assert.equal(plan[plan.length - 1].round, 8);
+});
+
+test("interval plan: warm-up and cool-down are in minutes", () => {
+  const plan = Modes.ivPlan({ work: 60, rest: 60, rounds: 2, warm: 2, cool: 1 }, 0);
+  assert.equal(plan[0].type, "warm");
+  assert.equal(plan[0].dur, 120);
+  assert.equal(plan[plan.length - 1].type, "cool");
+  assert.equal(plan[plan.length - 1].dur, 60);
+});
+
+test("interval plan: one round has no rest", () => {
+  const plan = Modes.ivPlan({ work: 30, rest: 30, rounds: 1 }, 10);
+  same(plan.map(p => p.type), ["prep", "work"]);
+});
+
+test("interval state: null before the first stroke, then counts down", () => {
+  const c = TABATA;
+  assert.equal(Modes.ivState(c, 0, 5000, 10), null, "no start time yet");
+  const start = 1000000;
+  const during = Modes.ivState(c, start, start + 4000, 10);
+  assert.equal(during.type, "prep");
+  assert.equal(during.left, 6, "6 s left of the 10 s lead-in after 4 s");
+  const work = Modes.ivState(c, start, start + 10000, 10);
+  assert.equal(work.type, "work");
+  assert.equal(work.round, 1);
+  assert.equal(work.left, 20);
+});
+
+test("interval state: done after the last phase", () => {
+  const start = 1000;   // 0 means "not started", so use a real timestamp
+  const total = (10 + 8 * 20 + 7 * 10) * 1000;
+  assert.equal(Modes.ivState(TABATA, start, start + total + 1, 10).done, true);
+  assert.equal(Modes.ivState(TABATA, start, start + total - 1, 10).done, false);
+});
