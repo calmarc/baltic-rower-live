@@ -92,11 +92,16 @@
   @keyframes blink{50%{opacity:.15}}
   .alarm{animation:alarmBlink 1s steps(2,start) infinite}
   .ivBox{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:6px}
+  .hfBox{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:6px}
+  .hfRow{display:flex;align-items:center;gap:8px}
+  .hfBox input{width:116px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;
+    padding:7px 8px;font-size:15px;text-align:center}
   #tTime{position:relative}
   .ivBig{position:absolute;right:clamp(10px,2vmin,22px);top:50%;transform:translateY(-50%);text-align:right;
     font-size:clamp(30px,14vh,110px);font-weight:750;line-height:1;white-space:nowrap;display:none}
   #tTime[data-phase="work"] .val,#tTime[data-phase="work"] .ivBig{color:var(--bad)}
   #tTime[data-phase="rest"] .val,#tTime[data-phase="rest"] .ivBig{color:#60a5fa}
+  #tTime[data-phase="prep"] .val,#tTime[data-phase="prep"] .ivBig{color:var(--spm)}
   @keyframes alarmBlink{0%{box-shadow:inset 0 0 0 3px var(--bad)}50%{box-shadow:inset 0 0 0 3px transparent}}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.45)}70%{box-shadow:0 0 0 .55em rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
   .statusTxt{font-size:clamp(9px,1.6vh,13px);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
@@ -289,6 +294,15 @@
     <span class="lbl">Distanz-Ziel</span>
     <div class="goalBox" data-goals></div>
     <div class="ivBox" data-ivs></div>
+    <div class="hfBox">
+    <span class="kv">Pulszonen (% von Max-Puls)</span>
+    <div class="hfRow">
+      <input id="hfInput" type="number" inputmode="numeric" min="100" max="230" placeholder="Max-Puls">
+      <span class="kv">oder Alter</span>
+      <input id="ageInput" type="number" inputmode="numeric" min="10" max="99" placeholder="Alter">
+    </div>
+    <span class="kv" id="hfInfo"></span>
+    </div>
   </div>
   <button id="connect">Verbinden</button>
   <button class="btn primary" id="gateBack" style="display:none;padding:12px 36px;font-size:15px">Zurück zu den Werten</button>
@@ -383,7 +397,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.33";
+const BUILD       = "v.34";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Intervall-Presets: work/rest in Sekunden, rounds = Anzahl Runden
@@ -448,6 +462,7 @@ try { S.goal = normGoal(localStorage.getItem(GOAL_KEY) || 0); } catch(e){}
 try { S.ivKey = localStorage.getItem(IV_KEY) || "off"; } catch(e){ S.ivKey = "off"; }
 S.ivStart = 0;                 // Startzeit des Intervalls (erster Zug)
 let ivLast = -1;               // letzte erkannte Phase (für den Signalton)
+let ivTick = -1;               // letzter 3-2-1-Tick
 
 function toast(msg){
   const t = $("#toast");
@@ -475,6 +490,20 @@ function ensureAudio(){
     if (audioCtx.state === "suspended") audioCtx.resume().catch(()=>{});
   } catch(e){ audioCtx = null; }
   return audioCtx;
+}
+
+// kurzer Tick für den 3-2-1-Countdown
+function tick(){
+  const ac = ensureAudio();
+  if (!ac || ac.state === "suspended") return;
+  const at = ac.currentTime + 0.01;
+  const osc = ac.createOscillator(), gain = ac.createGain();
+  osc.type = "square"; osc.frequency.setValueAtTime(1000, at);
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(0.2, at + 0.005);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.08);
+  osc.connect(gain); gain.connect(ac.destination);
+  osc.start(at); osc.stop(at + 0.09);
 }
 
 async function beep(){
@@ -532,7 +561,7 @@ function setGoal(v){
   S.goal = normGoal(v);
   // Distanz-Ziel und Intervall schließen sich aus: ein Ziel schaltet das Intervall ab
   if (S.goal > 0 && S.ivKey !== "off"){
-    S.ivKey = "off"; S.ivStart = 0; ivLast = -1;
+    S.ivKey = "off"; S.ivStart = 0; ivLast = -1; ivTick = -1;
     try { localStorage.setItem(IV_KEY, "off"); } catch(e){}
     updateIvUI();
   }
@@ -744,7 +773,12 @@ function smoothSplit(){
   const v = spBuf.reduce((a, b) => a + b.v, 0) / spBuf.length;
   return v > 0.05 ? 500 / v : 0;
 }
-const ZONE_HR   = [120, 150];          // Pulszonen 1/2/3 (Grenzen)
+// Pulszonen: 70 % / 85 % von Max-Puls; ohne Max-Puls feste Grenzen 120/150
+const HF_KEY = "rower.hfmax.v1";
+try { S.hfmax = Number(localStorage.getItem(HF_KEY)) || 0; } catch(e){ S.hfmax = 0; }
+function zoneBounds(){
+  return S.hfmax ? [Math.round(S.hfmax * 0.7), Math.round(S.hfmax * 0.85)] : [120, 150];
+}
 let renderDirty = true;
 const setText = (id, v) => { const el = document.getElementById(id); if (el && el.textContent !== v) el.textContent = v; };
 
@@ -761,13 +795,17 @@ function render(){
     setText("vIvBig", "✓");
     setText("vTime", fmtTime(S.elapsed));
     tt.removeAttribute("data-phase");
+    if (ivLast !== "done"){ ivLast = "done"; beep(); }
   } else if (iv){
-    setText("vTimeLbl", iv.work ? "Arbeit" : "Pause");
+    const lbl = iv.type === "prep" ? "Bereit" : iv.type === "work" ? "Arbeit" : "Pause";
+    setText("vTimeLbl", lbl);
     setText("vIvBig", `${iv.round}/${iv.rounds}`);
     setText("vTime", fmtTime(iv.left));
-    tt.dataset.phase = iv.work ? "work" : "rest";
-    const key = iv.round * 2 + (iv.work ? 1 : 0);
-    if (key !== ivLast){ ivLast = key; beep(); }
+    tt.dataset.phase = iv.type;
+    if (iv.idx !== ivLast){ ivLast = iv.idx; beep(); }                                  // Phasenwechsel
+    if (iv.left <= 3 && iv.left >= 1 && ivTick !== iv.idx * 10 + iv.left){              // Ticks 3-2-1
+      ivTick = iv.idx * 10 + iv.left; tick();
+    }
   } else {
     setText("vTimeLbl", "Zeit");
     setText("vIvBig", "");
@@ -815,10 +853,12 @@ function render(){
   }
 
   // Tiles
-  // Pulszonen: unter 120 grün, 120–150 gelb, darüber rot
+  // Pulszonen: unter Zone-2-Grenze grün, bis Zone-3-Grenze gelb, darüber rot
   const hrV = fresh && S.hr ? Math.round(S.hr) : null;
-  const zone = hrV == null ? null : hrV < ZONE_HR[0] ? 1 : hrV <= ZONE_HR[1] ? 2 : 3;
-  $("#vHr").innerHTML = setUnit("vHr", hrV, "bpm");
+  const [zLo, zHi] = zoneBounds();
+  const zone = hrV == null ? null : hrV < zLo ? 1 : hrV <= zHi ? 2 : 3;
+  const hrHtml = setUnit("vHr", hrV, "bpm");          // nur bei Änderung neu schreiben
+  if ($("#vHr").dataset.v !== hrHtml){ $("#vHr").dataset.v = hrHtml; $("#vHr").innerHTML = hrHtml; }
   $("#vHr").style.color = zone == null ? "" : zone === 1 ? "#34d399" : zone === 2 ? "#fbbf24" : "#f87171";
   setText("vHrLbl", zone ? `Puls · Zone ${zone}` : "Puls");
 
@@ -1085,7 +1125,7 @@ async function autoLoop(){
       if (!d && navigator.bluetooth.getDevices){
         try {
           const l = await navigator.bluetooth.getDevices();
-          d = l.find(isConsole) || l[0];
+          d = l.find(isConsole);                 // nur die Konsole, nie ein fremdes Gerät
         } catch(e){}
       }
       if (!d) return;                         // noch kein Gerät bekannt → einmal manuell verbinden
@@ -1376,7 +1416,7 @@ function resetSession(){
   S.lastStrokeAt = 0;
   S.lastSample = 0;
   S.elapsed = 0;
-  S.ivStart = 0; ivLast = -1;
+  S.ivStart = 0; ivLast = -1; ivTick = -1;
   S.consoleEl = S.timeOff = 0;
   S.rawStrokes = S.strokeOff = 0;
   S.rawDist = S.distOff = 0;
@@ -1411,7 +1451,7 @@ function resetTrip(){
   S.strokeOff = S.rawStrokes || 0;
   S.distOff = S.rawDist || 0;
   S.elapsed = 0; S.t0 = 0;
-  S.ivStart = 0; ivLast = -1;
+  S.ivStart = 0; ivLast = -1; ivTick = -1;
   S.distance = 0; S.goalReached = false;
   S.activeT = 0; S.lastAct = 0;
   S.avgRef = null;                                   // Ø-Split wird ab Start neu berechnet
@@ -1653,6 +1693,7 @@ function sessPoint(t){
     w != null ? Math.round(w) : null,
     S.hr ? Math.round(S.hr) : null,
     Math.round(S.distance),
+    S.spm ? Math.round(S.spm) : null,
   ]);
   if (t - sessLastSave > 5000){ sessLastSave = t; sessSave(); }
 }
@@ -1680,7 +1721,8 @@ function sessSummary(s){
   const watts = s.pts.map(p => p[2]).filter(v => v > 0);
   const hrs   = s.pts.map(p => p[3]).filter(v => v > 0);
   const zones = [0, 0, 0];                           // Sekunden pro Pulszone (Punkte alle 2 s)
-  for (const p of s.pts){ const h = p[3]; if (h > 0) zones[h < ZONE_HR[0] ? 0 : h <= ZONE_HR[1] ? 1 : 2] += 2; }
+  const [zLo, zHi] = zoneBounds();
+  for (const p of s.pts){ const h = p[3]; if (h > 0) zones[h < zLo ? 0 : h <= zHi ? 1 : 2] += 2; }
   return {
     zones,
     dist: s.dist || 0,
@@ -1714,6 +1756,44 @@ function renderHist(){
   }).join("");
 }
 
+// Export: TCX (Strava, Garmin Connect) und CSV
+function sessToTcx(s){
+  const iso = ms => new Date(ms).toISOString();
+  const trk = s.pts.map(p => {
+    let x = `<Trackpoint><Time>${iso(s.id + p[0] * 1000)}</Time>`;
+    if (p[4] != null) x += `<DistanceMeters>${p[4]}</DistanceMeters>`;
+    if (p[3]) x += `<HeartRateBpm><Value>${p[3]}</Value></HeartRateBpm>`;
+    if (p[5]) x += `<Cadence>${Math.min(254, p[5])}</Cadence>`;
+    if (p[2] != null) x += `<Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Watts>${p[2]}</Watts></TPX></Extensions>`;
+    return x + `</Trackpoint>`;
+  }).join("");
+  const total = s.pts.length ? s.pts[s.pts.length - 1][0] : 0;
+  return `<?xml version="1.0" encoding="UTF-8"?>` +
+    `<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2">` +
+    `<Activities><Activity Sport="Other"><Id>${iso(s.id)}</Id>` +
+    `<Lap StartTime="${iso(s.id)}"><TotalTimeSeconds>${total}</TotalTimeSeconds>` +
+    `<DistanceMeters>${s.dist || 0}</DistanceMeters><Intensity>Active</Intensity>` +
+    `<TriggerMethod>Manual</TriggerMethod><Track>${trk}</Track></Lap>` +
+    `</Activity></Activities></TrainingCenterDatabase>`;
+}
+function sessToCsv(s){
+  const rows = ["zeit_s;split_s_pro_500m;watt;puls_bpm;distanz_m;spm"];
+  for (const p of s.pts) rows.push([p[0], p[1] ?? "", p[2] ?? "", p[3] ?? "", p[4] ?? "", p[5] ?? ""].join(";"));
+  return rows.join("\n");
+}
+function exportSess(id, kind){
+  const s = loadSess().find(x => String(x.id) === String(id));
+  if (!s) return;
+  const stamp = new Date(Number(s.id)).toISOString().slice(0, 16).replace(/[:T]/g, "-");
+  const text = kind === "tcx" ? sessToTcx(s) : sessToCsv(s);
+  const type = kind === "tcx" ? "application/vnd.garmin.tcx+xml" : "text/csv";
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement("a");
+  a.href = url; a.download = `rower-${stamp}.${kind}`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function renderHistDetail(id){
   const s = loadSess().find(x => String(x.id) === String(id));
   if (!s) return renderHist();
@@ -1721,6 +1801,8 @@ function renderHistDetail(id){
   const [a, b] = m.split ? fmtSplit(m.split) : ["--", ""];
   $("#histBody").innerHTML =
     `<div class="row"><button type="button" class="btn" id="histBack">← Liste</button>` +
+    `<button type="button" class="btn" id="exTcx" data-sess="${s.id}">TCX</button>` +
+    `<button type="button" class="btn" id="exCsv" data-sess="${s.id}">CSV</button>` +
     `<button type="button" class="btn danger" id="histDel" data-sess="${s.id}">Löschen</button></div>` +
     `<div class="kv"><b>${fmtSessDate(s.id)}</b><br>` +
     `${fmtNum(m.dist)} m in ${fmtTime(m.el)} · Ø ${a}${b} /500 m · Ø ${m.watt != null ? Math.round(m.watt) : "--"} W · Ø Puls ${m.hr != null ? Math.round(m.hr) : "--"} bpm</div>` +
@@ -1818,6 +1900,8 @@ $("#histBody").addEventListener("click", ev => {
   const item = ev.target.closest(".hItem");
   if (item) return renderHistDetail(item.dataset.sess);
   if (ev.target.id === "histBack") return renderHist();
+  if (ev.target.id === "exTcx") return exportSess(ev.target.dataset.sess, "tcx");
+  if (ev.target.id === "exCsv") return exportSess(ev.target.dataset.sess, "csv");
   if (ev.target.id === "histDel"){
     if (!confirm("Diese Fahrt löschen?")) return;
     const id = String(ev.target.dataset.sess);
@@ -1847,7 +1931,7 @@ document.querySelectorAll("[data-ivs]").forEach(el => {
 function setIv(key){
   if (key !== "off" && S.goal) setGoal(0);           // ein Intervall schaltet das Distanz-Ziel ab
   S.ivKey = key;
-  S.ivStart = 0; ivLast = -1;
+  S.ivStart = 0; ivLast = -1; ivTick = -1;
   try { localStorage.setItem(IV_KEY, key); } catch(e){}
   updateIvUI();
   render();
@@ -1860,18 +1944,30 @@ document.addEventListener("click", ev => {
 });
 updateIvUI();
 
+// Vorlauf vor dem ersten Intervall ("Bereit"), in Sekunden
+const IV_PREP = 10;
+// Phasenliste: Vorlauf, dann Arbeit/Pause je Runde – die letzte Pause entfällt
+function ivPlan(c){
+  const ph = [];
+  if (IV_PREP) ph.push({ type: "prep", dur: IV_PREP, round: 1 });
+  for (let r = 1; r <= c.rounds; r++){
+    ph.push({ type: "work", dur: c.work, round: r });
+    if (r < c.rounds) ph.push({ type: "rest", dur: c.rest, round: r });
+  }
+  return ph;
+}
 // Aktuelle Intervall-Phase: null = kein Intervall, sonst Phase/Runde/Restsekunden
 function ivState(t){
   const c = ivCfg();
   if (!c.work || !S.ivStart) return null;
-  const cyc = (c.work + c.rest) * 1000;
-  const el = t - S.ivStart;
-  const r = Math.floor(el / cyc);
-  if (r >= c.rounds) return { done: true, rounds: c.rounds };
-  const w = el - r * cyc;
-  const work = w < c.work * 1000;
-  const left = Math.ceil(((work ? c.work * 1000 : cyc) - w) / 1000);
-  return { done: false, work, round: r + 1, rounds: c.rounds, left };
+  let el = (t - S.ivStart) / 1000;
+  const plan = ivPlan(c);
+  for (let i = 0; i < plan.length; i++){
+    const p = plan[i];
+    if (el < p.dur) return { done: false, type: p.type, round: p.round, rounds: c.rounds, left: Math.ceil(p.dur - el), idx: i };
+    el -= p.dur;
+  }
+  return { done: true, rounds: c.rounds };
 }
 
 // Distanz-Ziel: Stepper aufbauen (Startbildschirm + Ziel-Fenster)
@@ -1926,6 +2022,28 @@ $("#diagBtn").addEventListener("click", openSheet);
 $("#demoBtn").addEventListener("click", () => { location.search = "?demo=1"; });
 $("#sheetClose").addEventListener("click", closeSheet);
 $("#gear").addEventListener("click", openSheet);
+// Max-Puls bzw. Alter eingeben → Zonen neu berechnen
+function updateHfUI(){
+  const [lo, hi] = zoneBounds();
+  $("#hfInfo").textContent = S.hfmax
+    ? `Max-Puls ${S.hfmax} · Zone 2 ab ${lo} bpm · Zone 3 ab ${hi} bpm`
+    : `Feste Grenzen: Zone 2 ab 120 bpm · Zone 3 ab 150 bpm`;
+}
+function setHfmax(v){
+  S.hfmax = Math.max(0, Math.round(Number(v) || 0));
+  try { localStorage.setItem(HF_KEY, String(S.hfmax)); } catch(e){}
+  $("#hfInput").value = S.hfmax || "";
+  updateHfUI();
+  render();
+}
+$("#hfInput").addEventListener("change", ev => { $("#ageInput").value = ""; setHfmax(ev.target.value); });
+$("#ageInput").addEventListener("change", ev => {
+  const age = Number(ev.target.value);
+  if (age >= 10 && age <= 99) setHfmax(220 - age);
+});
+updateHfUI();
+$("#hfInput").value = S.hfmax || "";
+
 // Modi-Seite über den Werten öffnen / zurück – ohne zu trennen
 function syncGate(){
   const c = !!S.connected;
