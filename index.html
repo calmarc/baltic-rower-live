@@ -553,7 +553,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.53";
+const BUILD       = "v.54";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Interval presets: work/rest in seconds, rounds = number of rounds
@@ -565,6 +565,9 @@ const IV_PRESETS = [
   { key: "sprint",   label: "Sprint 10/50 ×6", work: 10, rest: 50, rounds: 6 },
   { key: "1-1",      label: "1/1 min ×8",      work: 60, rest: 60, rounds: 8 },
   { key: "4-2",      label: "4/2 min ×4",      work: 240, rest: 120, rounds: 4 },
+  { key: "d250",     label: "8×250 m / 1 min", dist: 250,  rest: 60,  rounds: 8 },
+  { key: "d500",     label: "4×500 m / 2 min", dist: 500,  rest: 120, rounds: 4 },
+  { key: "d1000",    label: "5×1000 m / 3 min", dist: 1000, rest: 180, rounds: 5 },
   { key: "custom",   label: "Custom" },
 ];
 const GOAL_PRESETS = [0, 100, 200, 400, 500, 1000, 2000, 3000, 5000];   // 0 = off
@@ -628,6 +631,14 @@ const TG_PRESETS = [0, 10, 20, 30, 60];
 try { S.tgoal = (Number(localStorage.getItem(TG_KEY)) || 0) * 60; } catch(e){ S.tgoal = 0; }
 try { S.spmGoal = Number(localStorage.getItem(SPM_KEY)) || 0; } catch(e){ S.spmGoal = 0; }
 try { S.pace = Number(localStorage.getItem(PACE_KEY)) || 0; } catch(e){ S.pace = 0; }
+// Stroke-rate ladder: starts at `start` spm, +2 spm every `min` minutes (training clock)
+const LADDER_KEY = "rower.ladder.v1";
+const LADDER_PRESETS = [
+  { key: "18-3", start: 18, min: 3 }, { key: "18-2", start: 18, min: 2 },
+  { key: "20-2", start: 20, min: 2 }, { key: "20-1", start: 20, min: 1 },
+].map(p => ({ ...p, label: `${p.start} +2 / ${p.min} min` }));
+try { S.ladder = LADDER_PRESETS.find(p => p.key === localStorage.getItem(LADDER_KEY)) || null; } catch(e){ S.ladder = null; }
+S.lastTgt = 0;
 // Ghost: id of the earlier ride to race against (0 = off); S.ghost is looked up in the history below
 const GHOST_KEY = "rower.ghost.v1";
 try { S.ghostId = Number(localStorage.getItem(GHOST_KEY)) || 0; } catch(e){ S.ghostId = 0; }
@@ -981,10 +992,11 @@ function render(){
 
   checkLaps();
   // interval: the countdown starts as soon as the first stroke comes
-  if (!S.ivStart && ivCfg().work && S.spm > 0) S.ivStart = t;
+  if (!S.ivStart && (ivCfg().work || ivCfg().dist) && S.spm > 0) S.ivStart = t;
   const iv = ivState(t);
+  const dv = dvState(t);
   if (!S.frozen){
-    if (iv && iv.done) S.frozen = "interval";
+    if ((iv && iv.done) || (dv && dv.done)) S.frozen = "interval";
     else if (S.tgoal && clockS(t) >= S.tgoal) S.frozen = "time";
     else if (S.goal && (S.goalReached || S.distance >= S.goal)) S.frozen = "goal";
   }
@@ -1012,6 +1024,22 @@ function render(){
     setText("vIvBig", `1/${c.rounds}`);
     setText("vTime", fmtTime(IV_PREP));
     tt.dataset.phase = "prep";
+  } else if (dv && dv.done){
+    setText("vTimeLbl", "Interval done");
+    setText("vIvBig", "✓");
+    setText("vTime", fmtTime(clockS(t)));
+    tt.removeAttribute("data-phase");
+    if (ivLast !== dv.n){ ivLast = dv.n; beep(); }
+  } else if (dv){
+    const work = dv.type === "work";
+    setText("vTimeLbl", dv.type === "prep" ? "Ready" : work ? "Work" : "Rest");
+    setText("vIvBig", `${dv.round}/${dv.rounds}`);
+    setText("vTime", work ? `${fmtNum(dv.rem)} m` : fmtTime(dv.wait ? IV_PREP : dv.left));
+    tt.dataset.phase = work ? "work" : dv.type === "rest" ? "rest" : "prep";
+    if (!dv.wait && dv.n !== ivLast){ ivLast = dv.n; beep(); }
+    if (!work && !dv.wait && dv.left >= 1 && dv.left <= 3 && ivTick !== dv.n * 10 + dv.left){
+      ivTick = dv.n * 10 + dv.left; tick();
+    }
   } else if (S.tgoal){
     const rem = Math.ceil(S.tgoal - clockS(t));
     if (rem <= 0){
@@ -1031,17 +1059,27 @@ function render(){
     setText("vTime", fmtTime(clockS(t)));
     tt.removeAttribute("data-phase");
   }
-  $("#vIvBig").style.display = iv || ivWait ? "block" : "none";
+  $("#vIvBig").style.display = iv || ivWait || dv ? "block" : "none";
   updateModeTag();
   setText("vSpm", fresh && S.spm ? String(Math.round(S.spm)) : "--");
   $("#spmHero").classList.toggle("dim", !fresh || !S.spm);
-  const spmIn = !!S.spmGoal && fresh && S.spm > 0;
-  const spmOut = spmIn && Math.abs(S.spm - S.spmGoal) > 2;
+  const tgtSpm = spmTarget(t);
+  if (S.ladder){
+    if (S.lastTgt && tgtSpm > S.lastTgt){ beep(); toast(`Target ${tgtSpm} spm`); }
+    S.lastTgt = tgtSpm;
+  }
+  const spmIn = !!tgtSpm && fresh && S.spm > 0;
+  const spmOut = spmIn && Math.abs(S.spm - tgtSpm) > 2;
   $("#spmHero").classList.toggle("tgtOk", spmIn && !spmOut);
   $("#spmHero").classList.toggle("tgtOut", spmOut);
   if (spmOut && !S.spmOut && t - (S.spmBeepT || 0) > 8000){ S.spmBeepT = t; beep(); }   // once when leaving the band
   S.spmOut = spmOut;
-  setText("vStroke", S.strokes > 3 && S.distance > 10 ? `${(S.distance / S.strokes).toFixed(1)} m per stroke` : "");
+  let strokeTxt = S.strokes > 3 && S.distance > 10 ? `${(S.distance / S.strokes).toFixed(1)} m per stroke` : "";
+  if (S.ladder){
+    const per = S.ladder.min * 60;
+    strokeTxt = `Target ${tgtSpm} · +2 in ${fmtTime(per - (clockS(t) % per))}`;
+  }
+  setText("vStroke", strokeTxt);
 
   // Split (main value)
   const spS = fresh ? smoothSplit() : 0;
@@ -1083,6 +1121,11 @@ function render(){
     setText("vDistSub", S.strokes > 3 && S.distance > 10
       ? `${(S.distance / S.strokes).toFixed(1)} m per stroke · ${S.strokes} strokes` : "Tap: set distance goal");
     $("#goalBar").style.display = "none";
+  }
+  if (dv && dv.type === "work" && !dv.wait){                 // distance interval: progress in the distance tile
+    setText("vDistSub", `${fmtNum(dv.rem)} m left of ${fmtNum(dv.dist)}`);
+    $("#goalBar").style.display = "block";
+    $("#goalFill").style.width = clamp(100 - dv.rem / dv.dist * 100, 0, 100) + "%";
   }
   // Ghost: distance against the earlier ride at the same time. Green = ahead, red = behind.
   const gd = S.ghost ? S.distance - Modes.ghostAt(S.ghost.pts, S.elapsed) : null;
@@ -2181,11 +2224,12 @@ let modeTagTxt = null;
 function updateModeTag(){
   const parts = [];
   const c = ivCfg();
-  if (c.work) parts.push(S.ivKey === "custom" ? `Custom ${c.work}/${c.rest} s ×${c.rounds}` : c.label);
+  if (c.work || c.dist) parts.push(S.ivKey === "custom" ? `Custom ${c.work}/${c.rest} s ×${c.rounds}` : c.label);
   else if (S.goal) parts.push(`${S.goal} m`);
   else if (S.tgoal) parts.push(`${Math.round(S.tgoal / 60)} min`);
   if (S.ghost) parts.push(`Ghost ${fmtNum(S.ghost.dist)} m`);
   if (S.spmGoal) parts.push(`${S.spmGoal} spm`);
+  else if (S.ladder) parts.push(`Ladder ${spmTarget(now())} spm`);
   if (S.pace) parts.push(`Pace ${fmtSplit(S.pace)[0]}`);
   const txt = parts.join(" · ");
   if (txt === modeTagTxt) return;
@@ -2223,6 +2267,27 @@ const IV_PREP = 10;
 function ivPlan(c){ return Modes.ivPlan(c, IV_PREP); }
 // current interval phase: null = no interval, otherwise phase/round/seconds left
 function ivState(t){ return Modes.ivState(ivCfg(), S.ivStart, t, IV_PREP); }
+// Distance intervals: work ends at the distance, rest is timed. Restarts when S.ivStart changes.
+function dvState(t){
+  const c = ivCfg();
+  if (!c.dist) return null;
+  const base = { rounds: c.rounds, dist: c.dist };
+  if (!S.ivStart) return { ...base, wait: true, type: "prep", round: 1, left: IV_PREP, n: -1 };
+  if (!S.dv || S.dv.start !== S.ivStart)
+    S.dv = { start: S.ivStart, type: "prep", round: 1, t0: S.ivStart, d0: S.distance, n: 0 };
+  const v = S.dv;
+  const go = (type, round) => { v.type = type; v.round = round; v.t0 = t; v.d0 = S.distance; v.n++; };
+  if (v.type === "prep" && t - v.t0 >= IV_PREP * 1000) go("work", 1);
+  else if (v.type === "work" && S.distance - v.d0 >= c.dist){
+    const sec = (t - v.t0) / 1000, [a, b] = fmtSplit(sec / c.dist * 500);
+    toast(`Round ${v.round}/${c.rounds}: ${fmtTime(sec)} · ${a}${b} /500 m`);
+    if (v.round >= c.rounds) go("done", v.round); else go("rest", v.round);
+  } else if (v.type === "rest" && t - v.t0 >= c.rest * 1000) go("work", v.round + 1);
+  if (v.type === "done") return { ...base, done: true, n: v.n };
+  return { ...base, type: v.type, round: v.round, n: v.n,
+    left: Math.ceil(((v.type === "prep" ? IV_PREP : c.rest) * 1000 - (t - v.t0)) / 1000),
+    rem: Math.max(0, Math.ceil(c.dist - (S.distance - v.d0))) };
+}
 
 // Time goal (countdown) and custom interval
 function setTimeGoal(min){ applyMode("tg", min); }
@@ -2291,10 +2356,35 @@ if (S.ghostId){
 updateGhostUI();
 
 // Stroke-rate target: band ±2 spm around the target, display green/red, beep when leaving
-function setSpmGoal(v){ applyMode("spm", v); }
+function spmTarget(t){
+  if (S.ladder) return Math.min(40, S.ladder.start + 2 * Math.floor(clockS(t) / (S.ladder.min * 60)));
+  return S.spmGoal;
+}
+function setSpmGoal(v){
+  if (S.ladder){
+    S.ladder = null;
+    try { localStorage.setItem(LADDER_KEY, ""); } catch(e){}
+    updateLadderUI();
+  }
+  applyMode("spm", v);
+}
+function setLadder(key){
+  S.ladder = LADDER_PRESETS.find(p => p.key === key) || null;
+  S.lastTgt = 0; S.spmOut = false;
+  try { localStorage.setItem(LADDER_KEY, S.ladder ? S.ladder.key : ""); } catch(e){}
+  if (S.ladder && S.spmGoal) applyMode("spm", 0);   // the ladder replaces a fixed target
+  updateSpmUI(); updateLadderUI(); render();
+}
+function updateLadderUI(){
+  document.querySelectorAll("[data-ladder]").forEach(b => {
+    const on = !!S.ladder && b.dataset.ladder === S.ladder.key;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
 function updateSpmUI(){
   document.querySelectorAll("[data-spm]").forEach(b => {
-    const on = Number(b.dataset.spm) === S.spmGoal;
+    const on = !S.ladder && Number(b.dataset.spm) === S.spmGoal;
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
@@ -2302,6 +2392,8 @@ function updateSpmUI(){
 document.querySelectorAll("[data-spms]").forEach(el => {
   el.innerHTML = `<h3 class="mLbl">Stroke-rate target</h3><div class="chips">` +
     SPM_PRESETS.map(v => `<button type="button" class="chip${v ? "" : " offChip"}" data-spm="${v}" aria-pressed="false">${v ? v + " spm" : "Off"}</button>`).join("") +
+    `</div><span class="kv">Ladder</span><div class="chips">` +
+    LADDER_PRESETS.map(p => `<button type="button" class="chip" data-ladder="${p.key}" aria-pressed="false">${p.label}</button>`).join("") +
     `</div>`;
 });
 document.addEventListener("click", ev => {
@@ -2310,7 +2402,14 @@ document.addEventListener("click", ev => {
   ensureAudio();
   setSpmGoal(Number(b.dataset.spm));
 });
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-ladder]");
+  if (!b) return;
+  ensureAudio();
+  setLadder(b.dataset.ladder);
+});
 updateSpmUI();
+updateLadderUI();
 
 // Custom interval: save work/rest/rounds/warm-up/cool-down
 const clampN = (v, a, b) => Math.min(b, Math.max(a, Number(v) || 0));
@@ -2554,6 +2653,9 @@ function frame(ts){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+/* ============ Service Worker (offline start) ============ */
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
 
 // first start
 $("#buildTag").textContent = "Version: " + BUILD;
