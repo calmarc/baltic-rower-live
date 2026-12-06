@@ -123,22 +123,23 @@ test("target split: short inputs are read as minutes and seconds", () => {
 });
 
 test("ghost is a fourth main mode: picking it turns the others off and back", () => {
-  const full = { goal: 1000, iv: "tabata", tg: 10, spm: 22, ghost: 0 };
-  const g = Modes.selectMode(full, "ghost", 1700000000000);
-  assert.equal(g.ghost, 1700000000000, "ghost ride id is kept");
+  const full = { goal: 1000, iv: "tabata", tg: 10, spm: 22, ghost: "" };
+  const KEY = "d500:1700000000000:120:241.5";
+  const g = Modes.selectMode(full, "ghost", KEY);
+  assert.equal(g.ghost, KEY, "chosen effort is kept");
   assert.equal(g.goal, 0);
   assert.equal(g.iv, "off");
   assert.equal(g.tg, 0);
   assert.equal(g.spm, 22, "stroke-rate target stays on as an add-on");
   const back = Modes.selectMode(g, "goal", 500);
-  assert.equal(back.ghost, 0, "picking a distance goal turns the ghost off");
-  assert.equal(Modes.selectMode(g, "ghost", 0).ghost, 0, "ghost off clears only the ghost");
+  assert.equal(back.ghost, "", "picking a distance goal turns the ghost off");
+  assert.equal(Modes.selectMode(g, "ghost", "").ghost, "", "ghost off clears only the ghost");
 });
 
 test("at most one main mode, ghost included, after any sequence of picks", () => {
-  const options = [["goal", 500], ["iv", "tabata"], ["tg", 10], ["ghost", 42], ["ghost", 0]];
+  const options = [["goal", 500], ["iv", "tabata"], ["tg", 10], ["ghost", "d500:1:2:3"], ["ghost", ""]];
   for (const a of options) for (const b of options) for (const c of options){
-    let state = { goal: 0, iv: "off", tg: 0, spm: 0, ghost: 0 };
+    let state = { goal: 0, iv: "off", tg: 0, spm: 0, ghost: "" };
     for (const [kind, value] of [a, b, c]){
       state = Modes.selectMode(state, kind, value);
       const on = ["goal", "iv", "tg", "ghost"].filter(k => Modes.isOn(k, state[k]));
@@ -157,4 +158,30 @@ test("ghost distance: linear between the stored points, 0 at the start, last val
   assert.equal(Modes.ghostAt(pts, 6), 20);
   assert.equal(Modes.ghostAt(pts, 60), 20, "after the ghost ride ended it stays at its last distance");
   assert.equal(Modes.ghostAt([], 10), 0, "no data means 0 m");
+});
+
+// ride with 1 m/s, a 5 m/s sprint from 100 s to 120 s, then 1 m/s again
+const sprintRide = () => {
+  const pts = [];
+  for (let t = 2; t <= 200; t += 2){
+    const d = t <= 100 ? t : t <= 120 ? 100 + 5 * (t - 100) : 200 + (t - 120);
+    pts.push([t, 0, 0, 0, d, 0]);
+  }
+  return pts;
+};
+
+test("best distance effort: the fastest stretch, and nothing if the ride did not get that far", () => {
+  const pts = sprintRide();
+  const e = Modes.bestDistEffort(pts, 100);
+  assert.ok(Math.abs(e.time - 20) < 1e-9, "the sprint covers 100 m in 20 s, got " + e.time);
+  assert.equal(e.t0, 100);
+  assert.equal(Modes.bestDistEffort(pts, 1000), null, "1000 m was not covered");
+  assert.equal(Modes.bestDistEffort([], 100), null);
+});
+
+test("best time effort: the most metres in the time, and nothing if the ride was shorter", () => {
+  const pts = sprintRide();
+  const e = Modes.bestTimeEffort(pts, 20);
+  assert.ok(Math.abs(e.dist - 100) < 1e-9, "best 20 s is the sprint: 100 m, got " + e.dist);
+  assert.equal(Modes.bestTimeEffort(pts, 300), null, "the ride lasted 200 s");
 });

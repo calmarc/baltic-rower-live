@@ -125,6 +125,9 @@
   #vGhost:empty{display:none}
   #vGhostBig{margin-left:.22em}
   #vGhostBig:empty{display:none}
+  .ghostBox .ghRow{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}
+  .ghostBox select{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:14px}
+  .ghostBox .chips{justify-content:center}
   .hero.ghAhead #vGhostBig,.hero.ghAhead #vGhost{color:var(--ok)}
   .hero.ghBehind #vGhostBig,.hero.ghBehind #vGhost{color:var(--bad)}
   #distHero .big{color:var(--fg);font-size:clamp(40px,min(15vh,10vw),96px)}
@@ -341,7 +344,7 @@
             <div class="ivBox" data-tgs></div>
           </section>
           <section class="mSec main">
-            <div class="ivBox" data-ghosts></div>
+            <div class="ghostBox" data-ghosts></div>
           </section>
         </div>
       </div>
@@ -452,16 +455,16 @@
 
 /* ---- modes-core: pure mode logic, tested in tests/modes.test.js ---- */
 const Modes = (() => {
-  const OFF = { goal: 0, iv: "off", tg: 0, spm: 0, ghost: 0 };   // off values per mode
+  const OFF = { goal: 0, iv: "off", tg: 0, spm: 0, ghost: "" };   // off values per mode
   const MAIN = ["goal", "iv", "tg", "ghost"];                   // exclusive main modes; spm is an add-on
-  const isOn = (kind, v) => kind === "iv" ? v !== "off" : Number(v) > 0;
+  const isOn = (kind, v) => kind === "iv" ? v !== "off" : kind === "ghost" ? !!v : Number(v) > 0;
   // Pick one main mode: it replaces every other main mode. The stroke-rate target (spm) is an
   // add-on and stays as it is. Picking "off" clears only that mode.
   function selectMode(state, kind, value){
     const next = { ...state };
     if (!isOn(kind, value)){ next[kind] = OFF[kind]; return next; }
     if (kind !== "spm") for (const k of MAIN) next[k] = OFF[k];
-    next[kind] = kind === "iv" ? value : Number(value);
+    next[kind] = kind === "iv" || kind === "ghost" ? value : Number(value);
     return next;
   }
   // Interval phases: lead-in, warm-up, work/rest per round (last rest skipped), cool-down
@@ -513,7 +516,39 @@ const Modes = (() => {
     }
     return pd;
   }
-  return { OFF, isOn, selectMode, ivPlan, ivState, parsePace, ghostAt };
+  // Finished efforts in one ride (pts = [t, split, watts, hr, dist, spm], every 2 s). Start and end are
+  // ride seconds. bestDistEffort: fastest stretch of D metres; bestTimeEffort: most metres in T seconds.
+  function bestDistEffort(pts, D){
+    if (!(D > 0) || !pts.length) return null;
+    let best = null, j = 0;
+    for (let i = 0; i < pts.length; i++){
+      const t0 = pts[i][0], d0 = pts[i][4], target = d0 + D;
+      if (j < i) j = i;
+      while (j < pts.length && pts[j][4] < target) j++;
+      if (j >= pts.length) break;                       // not reached: later starts will not reach it either
+      const a = pts[j - 1], b = pts[j];
+      const t1 = b[4] === a[4] ? b[0] : a[0] + (target - a[4]) * (b[0] - a[0]) / (b[4] - a[4]);
+      if (!best || t1 - t0 < best.time) best = { t0, t1, d0, d1: target, time: t1 - t0, dist: D };
+    }
+    return best;
+  }
+  function bestTimeEffort(pts, T){
+    if (!(T > 0) || !pts.length) return null;
+    const last = pts[pts.length - 1][0];
+    let best = null, j = 0;
+    for (let i = 0; i < pts.length; i++){
+      const t0 = pts[i][0], t1 = t0 + T;
+      if (t1 > last) break;                             // ride was shorter than T from here on
+      if (j < i) j = i;
+      while (j < pts.length && pts[j][0] < t1) j++;     // the last point is at or after t1
+      const a = pts[j - 1], b = pts[j];
+      const d1 = b[0] === a[0] ? b[4] : a[4] + (t1 - a[0]) * (b[4] - a[4]) / (b[0] - a[0]);
+      const dist = d1 - pts[i][4];
+      if (!best || dist > best.dist) best = { t0, t1, d0: pts[i][4], d1, time: T, dist };
+    }
+    return best;
+  }
+  return { OFF, isOn, selectMode, ivPlan, ivState, parsePace, ghostAt, bestDistEffort, bestTimeEffort };
 })();
 /* ---- /modes-core ---- */
 
@@ -527,7 +562,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.56";
+const BUILD       = "v.57";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Interval presets: work/rest in seconds, rounds = number of rounds
@@ -613,9 +648,9 @@ const LADDER_PRESETS = [
 ].map(p => ({ ...p, label: `${p.start} +2 / ${p.min} min` }));
 try { S.ladder = LADDER_PRESETS.find(p => p.key === localStorage.getItem(LADDER_KEY)) || null; } catch(e){ S.ladder = null; }
 S.lastTgt = 0;
-// Ghost: id of the earlier ride to race against (0 = off); S.ghost is looked up in the history below
+// Ghost: key of the chosen effort ("" = off); S.ghost is resolved from the history below
 const GHOST_KEY = "rower.ghost.v1";
-try { S.ghostId = Number(localStorage.getItem(GHOST_KEY)) || 0; } catch(e){ S.ghostId = 0; }
+try { S.ghostKey = localStorage.getItem(GHOST_KEY) || ""; } catch(e){ S.ghostKey = ""; }
 S.ghost = null;
 try { S.ivCustom = JSON.parse(localStorage.getItem(IV_CUSTOM_KEY)) || null; } catch(e){ S.ivCustom = null; }
 S.ivCustom = S.ivCustom || { work: 30, rest: 30, rounds: 5, warm: 0, cool: 0 };
@@ -707,13 +742,13 @@ function buildGoalBox(el){
 // All main modes go through here: Modes.selectMode decides what is on, this applies it
 function applyMode(kind, value){
   S.frozen = null; S.frozenShown = false;   // a new choice starts a fresh run
-  const cur = { goal: S.goal, iv: S.ivKey, tg: Math.round(S.tgoal / 60), spm: S.spmGoal, ghost: S.ghostId };
-  const v = kind === "goal" ? normGoal(value) : kind === "iv" ? value : (Number(value) || 0);
+  const cur = { goal: S.goal, iv: S.ivKey, tg: Math.round(S.tgoal / 60), spm: S.spmGoal, ghost: S.ghostKey || "" };
+  const v = kind === "goal" ? normGoal(value) : kind === "iv" ? value : kind === "ghost" ? String(value || "") : (Number(value) || 0);
   const nx = Modes.selectMode(cur, kind, v);
   S.goal = nx.goal; S.ivKey = nx.iv; S.tgoal = nx.tg * 60; S.spmGoal = nx.spm;
   if (nx.ghost !== cur.ghost || kind === "ghost"){
-    S.ghostId = nx.ghost;
-    S.ghost = nx.ghost ? loadSess().find(s => s.id === nx.ghost) || null : null;
+    S.ghost = resolveGhost(nx.ghost);
+    S.ghostKey = S.ghost ? nx.ghost : "";
   }
   // Changing the goal mid-ride must not beep right away: a goal already passed stays "reached"
   S.goalReached = S.goal > 0 && S.distance >= S.goal;
@@ -725,7 +760,7 @@ function applyMode(kind, value){
     localStorage.setItem(IV_KEY, S.ivKey);
     localStorage.setItem(TG_KEY, String(nx.tg));
     localStorage.setItem(SPM_KEY, String(S.spmGoal));
-    localStorage.setItem(GHOST_KEY, String(S.ghostId));
+    localStorage.setItem(GHOST_KEY, S.ghostKey || "");
   } catch(e){}
   updateGoalUI(); updateIvUI(); updateTgUI(); updateSpmUI(); updateGhostUI(); render();
 }
@@ -1084,11 +1119,12 @@ function render(){
     $("#goalFill").style.width = clamp(100 - dv.rem / dv.dist * 100, 0, 100) + "%";
   }
   // Ghost: distance against the earlier ride at the same time. Green = ahead, red = behind.
-  const gd = S.ghost ? S.distance - Modes.ghostAt(S.ghost.pts, S.elapsed) : null;
+  // the ghost's stretch starts at its t0 and ends at t1; it stays at the end afterwards
+  const gd = S.ghost ? S.distance - (Modes.ghostAt(S.ghost.pts, Math.min(S.ghost.t0 + S.elapsed, S.ghost.t1)) - S.ghost.d0) : null;
   const gdR = gd === null ? 0 : Math.round(gd);
   distHero.classList.toggle("ghAhead", gdR > 0);
   distHero.classList.toggle("ghBehind", gdR < 0);
-  setText("vGhost", gd === null ? "" : `vs ghost ${fmtNum(S.ghost.dist)} m`);
+  setText("vGhost", gd === null ? "" : `vs ${S.ghost.label}`);
   setText("vGhostBig", gd === null || S.elapsed <= 0 ? "" : gdR >= 0 ? `+${fmtNum(gdR)}` : `−${fmtNum(-gdR)}`);
 
   // Tiles
@@ -2182,7 +2218,7 @@ function updateModeTag(){
   if (c.work || c.dist) parts.push(S.ivKey === "custom" ? `Custom ${c.work}/${c.rest} s ×${c.rounds}` : c.label);
   else if (S.goal) parts.push(`${S.goal} m`);
   else if (S.tgoal) parts.push(`${Math.round(S.tgoal / 60)} min`);
-  if (S.ghost) parts.push(`Ghost ${fmtNum(S.ghost.dist)} m`);
+  if (S.ghost) parts.push(`Ghost ${S.ghost.label}`);
   if (S.spmGoal) parts.push(`${S.spmGoal} spm`);
   else if (S.ladder) parts.push(`Ladder ${spmTarget(now())} spm`);
   if (S.pace) parts.push(`Pace ${fmtSplit(S.pace)[0]}`);
@@ -2266,35 +2302,68 @@ document.addEventListener("click", ev => {
 });
 updateTgUI();
 
-// Ghost (main mode): race against an earlier ride from the history. The list shows the best ride and
-// the last 8 rides (not the one being recorded now); it is rebuilt only when the list changes.
-function ghostPicks(){
-  const list = loadSess().filter(s => s.pts && s.pts.length >= 2 && !(sess && s.id === sess.id));
-  const recent = list.slice().reverse().slice(0, 8);
-  const best = list.reduce((b, s) => (!b || s.dist > b.dist) ? s : b, null);
-  const out = best && !recent.includes(best) ? [best, ...recent] : recent;
-  return { out, best };
+// Ghost (main mode): race a finished effort from the history. Efforts are ranked per target:
+// distance (fastest time over 250 m … 5 km) or time (most metres in 1 … 60 min). Unfinished stretches don't count.
+const GHOST_DIST = [250, 500, 1000, 2000, 5000];           // metres
+const GHOST_TIME = [60, 180, 300, 600, 1200, 1800, 3600];  // seconds
+const ghostTgt = { d: 500, t: 180 };                        // what the picker shows (UI only)
+const GHOST_LIST = 8;
+
+// best effort of every saved ride for one target, ranked (the ride being recorded is not listed yet)
+function ghostEfforts(kind, val){
+  const cur = sess && sess.pts.length >= 2 ? sess.id : 0;
+  const out = [];
+  for (const r of loadSess()){
+    if (!r.pts || r.pts.length < 2 || r.id === cur) continue;
+    const e = kind === "d" ? Modes.bestDistEffort(r.pts, val) : Modes.bestTimeEffort(r.pts, val);
+    if (e) out.push({ ride: r, e });
+  }
+  out.sort(kind === "d" ? (a, b) => a.e.time - b.e.time : (a, b) => b.e.dist - a.e.dist);
+  return out.slice(0, GHOST_LIST);
 }
+
+// key = kind + target + ride id + start and end (ride seconds), e.g. "d500:1700000000000:120:241.5"
+function resolveGhost(key){
+  const m = String(key || "").match(/^([dt])(\d+):(\d+):([\d.]+):([\d.]+)$/);
+  if (!m) return null;
+  const ride = loadSess().find(s => String(s.id) === m[3]);
+  if (!ride || !ride.pts || ride.pts.length < 2) return null;
+  const val = Number(m[2]), t0 = Number(m[4]), t1 = Number(m[5]);
+  const d0 = Modes.ghostAt(ride.pts, t0), d1 = Modes.ghostAt(ride.pts, t1);
+  const label = m[1] === "d" ? `${val} m in ${fmtTime(t1 - t0)}` : `${val / 60} min: ${fmtNum(Math.round(d1 - d0))} m`;
+  return { key, pts: ride.pts, t0, t1, d0, label };
+}
+
+function ghostChips(kind, val, list){
+  if (!list.length) return `<p class="kv">No finished ${kind === "d" ? val + " m" : val / 60 + " min"} yet.</p>`;
+  return `<div class="chips">` + list.map((x, i) => {
+    const txt = kind === "d" ? fmtTime(x.e.time) : `${fmtNum(Math.round(x.e.dist))} m`;
+    return `<button type="button" class="chip" data-ghost="${kind}${val}:${x.ride.id}:${x.e.t0}:${x.e.t1}" aria-pressed="false">${i + 1}. ${txt} · ${fmtSessDate(x.ride.id)}</button>`;
+  }).join("") + `</div>`;
+}
+
+let ghostSig = "";
 function updateGhostUI(){
   const el = document.querySelector("[data-ghosts]");
   if (el){
-    const { out, best } = ghostPicks();
-    const cur = !!(sess && sess.pts.length >= 2);      // ride still running: not listed until saved
-    const key = out.map(s => s.id).join(",") + (cur ? "|cur" : "");
-    if (el.dataset.key !== key){
-      el.dataset.key = key;
-      el.innerHTML = `<h3 class="mLbl">Ghost · race an earlier ride</h3><div class="chips">` +
-        `<button type="button" class="chip offChip" data-ghost="0" aria-pressed="false">Off</button>` +
-        out.map(s => {
-          const tag = s === best ? "Best" : fmtSessDate(s.id);
-          return `<button type="button" class="chip" data-ghost="${s.id}" aria-pressed="false">${tag} · ${fmtNum(s.dist)} m</button>`;
-        }).join("") +
-        `</div>` + (out.length ? "" : `<p class="kv">No earlier rides yet.</p>`) +
+    const cur = !!(sess && sess.pts.length >= 2);
+    const ld = ghostEfforts("d", ghostTgt.d), lt = ghostEfforts("t", ghostTgt.t);
+    const f = x => [x.ride.id, x.e.t0, x.e.t1];
+    const sig = JSON.stringify([ghostTgt, ld.map(f), lt.map(f), cur]);
+    if (el.dataset.sig !== sig){                     // rebuild only when something changed (keeps open selects)
+      el.dataset.sig = sig;
+      el.innerHTML =
+        `<h3 class="mLbl">Ghost · race a finished effort</h3>` +
+        `<div class="ghRow"><span class="kv">Distance</span><select data-gtgt="d">${GHOST_DIST.map(v => `<option value="${v}"${v === ghostTgt.d ? " selected" : ""}>${v} m</option>`).join("")}</select></div>` +
+        ghostChips("d", ghostTgt.d, ld) +
+        `<div class="ghRow"><span class="kv">Time</span><select data-gtgt="t">${GHOST_TIME.map(v => `<option value="${v}"${v === ghostTgt.t ? " selected" : ""}>${v / 60} min</option>`).join("")}</select></div>` +
+        ghostChips("t", ghostTgt.t, lt) +
+        `<div class="chips"><button type="button" class="chip offChip" data-ghost="" aria-pressed="false">Off</button></div>` +
         (cur ? `<p class="kv">The ride in progress is not listed. Tap the time tile to save it.</p>` : "");
     }
   }
   document.querySelectorAll("[data-ghost]").forEach(b => {
-    const on = Number(b.dataset.ghost) === S.ghostId;
+    const on = b.dataset.ghost === (S.ghostKey || "");
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
@@ -2303,12 +2372,18 @@ document.addEventListener("click", ev => {
   const b = ev.target.closest("[data-ghost]");
   if (!b) return;
   ensureAudio();
-  applyMode("ghost", Number(b.dataset.ghost));
+  applyMode("ghost", b.dataset.ghost);
 });
-// the chosen ride may have left the history (only the last 30 are kept)
-if (S.ghostId){
-  S.ghost = loadSess().find(s => s.id === S.ghostId) || null;
-  if (!S.ghost){ S.ghostId = 0; try { localStorage.setItem(GHOST_KEY, "0"); } catch(e){} }
+document.addEventListener("change", ev => {
+  const s = ev.target.closest && ev.target.closest("[data-gtgt]");
+  if (!s) return;
+  ghostTgt[s.dataset.gtgt] = Number(s.value);
+  updateGhostUI();
+});
+// the chosen effort may have left the history (only the last 30 rides are kept)
+if (S.ghostKey){
+  S.ghost = resolveGhost(S.ghostKey);
+  if (!S.ghost){ S.ghostKey = ""; try { localStorage.setItem(GHOST_KEY, ""); } catch(e){} }
 }
 updateGhostUI();
 
