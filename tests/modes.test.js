@@ -94,3 +94,19 @@ test("interval state: done after the last phase", () => {
   assert.equal(Modes.ivState(TABATA, start, start + total + 1, 10).done, true);
   assert.equal(Modes.ivState(TABATA, start, start + total - 1, 10).done, false);
 });
+
+test("target split: short inputs are read as minutes and seconds", () => {
+  const P = Modes.parsePace;
+  assert.equal(P("2"), 120, "2 means 2:00");
+  assert.equal(P("2:05"), 125);
+  assert.equal(P("2,05"), 125);
+  assert.equal(P("205"), 125, "three digits: m ss");
+  assert.equal(P("1:30"), 90);
+  assert.equal(P("130"), 90);
+  assert.equal(P("90"), 90, "two digits: seconds");
+  assert.equal(P(""), 0, "empty means off");
+  assert.equal(P("abc"), 0);
+  assert.equal(P("20"), 0, "20 s is out of range");
+  assert.equal(P("16:00"), 0, "above 15:00 is out of range");
+  assert.equal(P("2:75"), 0, "seconds above 59 are invalid");
+});
