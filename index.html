@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
@@ -269,15 +269,15 @@
 <div id="live">
   <div class="top">
     <div class="topL">
-      <button class="topBtn" id="quitBtn" aria-label="Modi" title="Modi &amp; Start">☰</button>
+      <button class="topBtn" id="quitBtn" aria-label="Modes" title="Modes &amp; Start">☰</button>
       <span id="modeTag"></span>
     </div>
     <div class="topR">
-      <button class="topBtn" id="gear" aria-label="Menü">⚙</button>
+      <button class="topBtn" id="gear" aria-label="Menu">⚙</button>
       <div class="stat right">
         <span class="lbl">Status</span>
         <span class="val" style="font-size:clamp(11px,1.9vh,15px);font-weight:600;letter-spacing:.06em">
-          <span class="dot" id="dot"></span><span class="statusTxt" id="vStatus">warte</span>
+          <span class="dot" id="dot"></span><span class="statusTxt" id="vStatus">waiting</span>
         </span>
       </div>
     </div>
@@ -292,14 +292,14 @@
   </div>
 
   <div class="hero dim" id="spmHero">
-    <div class="cap">Schlagzahl</div>
+    <div class="cap">Stroke rate</div>
     <div class="num"><span class="big" id="vSpm">--</span></div>
     <div class="sub" id="vStroke"></div>
     <div class="unit">spm</div>
   </div>
 
-  <div class="hero" id="distHero" role="button" tabindex="0" title="Tippen: Distanz-Ziel ändern">
-    <div class="cap" id="vDistCap">Distanz</div>
+  <div class="hero" id="distHero" role="button" tabindex="0" title="Tap: change distance goal">
+    <div class="cap" id="vDistCap">Distance</div>
     <div class="num"><span class="big" id="vDistBig">0</span><span class="frac" id="vDistFrac"></span></div>
     <div class="sub" id="vDistSub"></div>
     <span class="bar" id="goalBar"><i id="goalFill"></i></span>
@@ -309,14 +309,14 @@
   </div>
 
   <div class="tiles">
-    <div class="tile" id="tTime" title="Tippen: Zeit & Werte auf 0 (Distanz bleibt)" style="cursor:pointer"><span class="lbl" id="vTimeLbl">Zeit</span><span class="val" id="vTime">0:00</span><span class="lbl" id="vAct" style="letter-spacing:.04em"></span><span class="ivBig" id="vIvBig"></span></div>
-    <div class="tile" id="tHr"><span class="lbl" id="vHrLbl">Puls</span><span class="val" id="vHr">--<small>bpm</small></span></div>
+    <div class="tile" id="tTime" title="Tap: time & values to 0 (distance stays)" style="cursor:pointer"><span class="lbl" id="vTimeLbl">Time</span><span class="val" id="vTime">0:00</span><span class="lbl" id="vAct" style="letter-spacing:.04em"></span><span class="ivBig" id="vIvBig"></span></div>
+    <div class="tile" id="tHr"><span class="lbl" id="vHrLbl">HR</span><span class="val" id="vHr">--<small>bpm</small></span></div>
   </div>
 
   <div class="chartWrap">
     <canvas id="chart"></canvas>
-    <div class="legend"><span><i style="background:var(--split)"></i>Split</span><span><i style="background:var(--spm)"></i>Schlagzahl</span></div>
-    <div class="chartEmpty" id="chartEmpty">noch keine Daten</div>
+    <div class="legend"><span><i style="background:var(--split)"></i>Split</span><span><i style="background:var(--spm)"></i>Stroke rate</span></div>
+    <div class="chartEmpty" id="chartEmpty">no data yet</div>
   </div>
 </div>
 
@@ -326,21 +326,21 @@
     <div class="gateIn">
       <div class="gateHead">
         <div class="brand">cardiostrong · Baltic Rower Pro</div>
-        <h1>Live-Anzeige</h1>
+        <h1>Live display</h1>
       </div>
       <div class="modeGroup">
-        <h2 class="gLbl">Hauptmodus <span>eine Auswahl</span></h2>
+        <h2 class="gLbl">Main mode <span>pick one</span></h2>
         <div class="modes">
           <section class="mSec main">
-            <h3 class="mLbl">Distanz-Ziel</h3>
+            <h3 class="mLbl">Distance goal</h3>
             <div class="goalBox" data-goals="chips"></div>
           </section>
           <section class="mSec main">
             <div class="ivBox" data-ivs></div>
             <div class="ivCustom">
-              <label><span class="kv">Arbeit s</span><input id="cArb" type="number" inputmode="numeric"></label>
-              <label><span class="kv">Pause s</span><input id="cRest" type="number" inputmode="numeric"></label>
-              <label><span class="kv">Runden</span><input id="cRds" type="number" inputmode="numeric"></label>
+              <label><span class="kv">Work s</span><input id="cArb" type="number" inputmode="numeric"></label>
+              <label><span class="kv">Rest s</span><input id="cRest" type="number" inputmode="numeric"></label>
+              <label><span class="kv">Rounds</span><input id="cRds" type="number" inputmode="numeric"></label>
               <label><span class="kv">Warm-up min</span><input id="cWarm" type="number" inputmode="numeric"></label>
               <label><span class="kv">Cool-down min</span><input id="cCool" type="number" inputmode="numeric"></label>
             </div>
@@ -354,19 +354,19 @@
         </div>
       </div>
       <div class="modeGroup">
-        <h2 class="gLbl">Zusatzoptionen <span>mit jedem Modus kombinierbar</span></h2>
+        <h2 class="gLbl">Add-ons <span>combinable with any mode</span></h2>
         <div class="modes">
           <section class="mSec add">
-            <h3 class="mLbl">Ziel-Split /500 m</h3>
-            <div class="hfRow"><input id="paceInput" placeholder="z. B. 2:00"></div>
-            <span class="kv">Pacer, leer = aus</span>
+            <h3 class="mLbl">Target split /500 m</h3>
+            <div class="hfRow"><input id="paceInput" placeholder="e.g. 2:00"></div>
+            <span class="kv">Pacer, empty = off</span>
           </section>
           <section class="mSec add">
-            <h3 class="mLbl">Pulszonen (% von Max-Puls)</h3>
+            <h3 class="mLbl">HR zones (% of max HR)</h3>
             <div class="hfRow">
-              <input id="hfInput" type="number" inputmode="numeric" min="100" max="230" placeholder="Max-Puls">
-              <span class="kv">oder Alter</span>
-              <input id="ageInput" type="number" inputmode="numeric" min="10" max="99" placeholder="Alter">
+              <input id="hfInput" type="number" inputmode="numeric" min="100" max="230" placeholder="Max HR">
+              <span class="kv">or age</span>
+              <input id="ageInput" type="number" inputmode="numeric" min="10" max="99" placeholder="Age">
             </div>
             <span class="kv" id="hfInfo"></span>
           </section>
@@ -378,62 +378,62 @@
   <div class="gateFoot">
     <p class="err" id="errBox"></p>
     <div class="footRow">
-      <button id="connect">Verbinden</button>
-      <button class="btn primary" id="gateBack" style="display:none">Fertig</button>
+      <button id="connect">Connect</button>
+      <button class="btn primary" id="gateBack" style="display:none">Done</button>
       <p class="hint" id="autoMsg" style="display:none;color:var(--split);text-align:left"></p>
     </div>
     <div class="row gateLinks">
-      <button class="link" id="connectPick">anderes Gerät</button>
-      <button class="link" id="connectAny">alle Geräte</button>
-      <button class="link" id="diagBtn">Diagnose</button>
-      <button class="link histOpen">Verlauf</button>
-      <button class="link" id="gateDisconnect" style="display:none">Verbindung trennen</button>
+      <button class="link" id="connectPick">other device</button>
+      <button class="link" id="connectAny">all devices</button>
+      <button class="link" id="diagBtn">Diagnostics</button>
+      <button class="link histOpen">History</button>
+      <button class="link" id="gateDisconnect" style="display:none">Disconnect</button>
     </div>
   </div>
 </div>
 
 <div id="histSheet">
-  <div class="sheetHead"><b>Verlauf</b><button id="histClose" aria-label="Schliessen">×</button></div>
+  <div class="sheetHead"><b>History</b><button id="histClose" aria-label="Close">×</button></div>
   <div class="sheetBody" id="histBody"></div>
 </div>
 
 <div id="goalSheet">
-  <div class="sheetHead"><b>Distanz-Ziel</b><button id="goalClose" aria-label="Schliessen">×</button></div>
+  <div class="sheetHead"><b>Distance goal</b><button id="goalClose" aria-label="Close">×</button></div>
   <div class="sheetBody">
     <div class="goalPick">
       <div class="goalBox" data-goals></div>
       <div class="ivBox" data-ivs></div>
       <div class="ivBox" data-tgs></div>
     </div>
-    <p class="hint" style="max-width:34ch">Halten zum schnellen Verstellen. „Aus“ schaltet das Ziel ab.</p>
-    <button class="btn primary" id="goalDone" style="padding:12px 36px;font-size:15px">Fertig</button>
+    <p class="hint" style="max-width:34ch">Hold to adjust quickly. “Off” turns the goal off.</p>
+    <button class="btn primary" id="goalDone" style="padding:12px 36px;font-size:15px">Done</button>
   </div>
 </div>
 
 <div id="sheet">
-  <div class="sheetHead"><b>Diagnose</b><button id="sheetClose" aria-label="Schliessen">×</button></div>
+  <div class="sheetHead"><b>Diagnostics</b><button id="sheetClose" aria-label="Close">×</button></div>
   <div class="sheetBody">
     <section>
-      <h3>Aktionen</h3>
+      <h3>Actions</h3>
       <div class="row">
-        <button class="btn" id="actFull">Vollbild</button>
-        <button class="btn" id="actReconnect">Neu verbinden</button>
-        <button class="btn" id="actCopy">Log kopieren</button>
-        <button class="btn histOpen">Verlauf</button>
-        <button class="btn" id="actUpdate">Nach Update suchen</button>
-        <button class="btn danger" id="actDisconnect">Trennen</button>
+        <button class="btn" id="actFull">Full screen</button>
+        <button class="btn" id="actReconnect">Reconnect</button>
+        <button class="btn" id="actCopy">Copy log</button>
+        <button class="btn histOpen">History</button>
+        <button class="btn" id="actUpdate">Check for update</button>
+        <button class="btn danger" id="actDisconnect">Disconnect</button>
       </div>
     </section>
     <section>
-      <h3>Verbindung</h3>
-      <div class="kv" id="diagInfo">nicht verbunden</div>
+      <h3>Connection</h3>
+      <div class="kv" id="diagInfo">not connected</div>
     </section>
     <section>
-      <h3>Signalton &amp; Vorschau</h3>
-      <div class="kv" style="margin-bottom:8px">Beim Erreichen des Distanz-Ziels ertönt ein Signalton (Handy-Lautstärke beachten).</div>
+      <h3>Beep &amp; preview</h3>
+      <div class="kv" style="margin-bottom:8px">A beep sounds when the distance goal is reached (mind the phone volume).</div>
       <div class="row">
-        <button class="btn beepTest">Piep testen</button>
-        <button class="btn" id="demoBtn">Vorschau</button>
+        <button class="btn beepTest">Test beep</button>
+        <button class="btn" id="demoBtn">Preview</button>
       </div>
     </section>
     <section>
@@ -441,15 +441,15 @@
       <pre id="diagChars">—</pre>
     </section>
     <section>
-      <h3>Rohdaten (letzte Frames)</h3>
+      <h3>Raw data (last frames)</h3>
       <pre id="diagLog">—</pre>
     </section>
     <section>
-      <h3>Hersteller-Protokoll · Service 0xFFF0</h3>
-      <div class="kv" style="margin-bottom:8px">Die Widerstandsstufe wird automatisch aus den Hersteller-Telegrammen gelesen (FTMS meldet hier nur 1). Ping/Notify dienen nur zur Kontrolle.</div>
+      <h3>Manufacturer protocol · service 0xFFF0</h3>
+      <div class="kv" style="margin-bottom:8px">The resistance level is read automatically from the manufacturer messages (FTMS only reports 1 here). Ping/Notify are for checking only.</div>
       <div class="row">
-        <button class="btn primary" id="vendorPing">Ping senden</button>
-        <button class="btn" id="vendorSub">Notify abonnieren</button>
+        <button class="btn primary" id="vendorPing">Send ping</button>
+        <button class="btn" id="vendorSub">Subscribe to notify</button>
       </div>
       <pre id="vendorOut" style="margin-top:10px">—</pre>
     </section>
@@ -472,19 +472,19 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.45";
+const BUILD       = "v.46";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Intervall-Presets: work/rest in Sekunden, rounds = Anzahl Runden
 const IV_PRESETS = [
-  { key: "off",      label: "Aus" },
+  { key: "off",      label: "Off" },
   { key: "tabata",   label: "Tabata 20/10 ×8", work: 20, rest: 10, rounds: 8 },
   { key: "30-30",    label: "30/30 ×10",       work: 30, rest: 30, rounds: 10 },
   { key: "15-15",    label: "15/15 ×12",       work: 15, rest: 15, rounds: 12 },
   { key: "sprint",   label: "Sprint 10/50 ×6", work: 10, rest: 50, rounds: 6 },
   { key: "1-1",      label: "1/1 min ×8",      work: 60, rest: 60, rounds: 8 },
   { key: "4-2",      label: "4/2 min ×4",      work: 240, rest: 120, rounds: 4 },
-  { key: "custom",   label: "Eigen" },
+  { key: "custom",   label: "Custom" },
 ];
 const GOAL_PRESETS = [0, 100, 200, 400, 500, 1000, 2000, 3000, 5000];   // 0 = aus
 const GOAL_STEP   = 50, GOAL_MIN = 50, GOAL_MAX = 5000;
@@ -517,7 +517,7 @@ const fmtTime = s => {
   return h ? `${h}:${String(m).padStart(2,"0")}:${String(ss).padStart(2,"0")}`
            : `${m}:${String(ss).padStart(2,"0")}`;
 };
-const fmtNum = m => Math.max(0, Math.round(m)).toLocaleString("de-CH").replace(/\u2019/g,"'");
+const fmtNum = m => Math.max(0, Math.round(m)).toLocaleString("en-GB").replace(/\u2019/g,"'");
 const fmtSplit = s => {
   if (!s || !isFinite(s) || s <= 0) return ["--",""];
   const whole = Math.floor(s);
@@ -624,7 +624,7 @@ function updateGoalUI(){
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
   document.querySelectorAll("[data-goalval]").forEach(el => {
-    el.textContent = S.goal ? `${S.goal} m` : "Aus";
+    el.textContent = S.goal ? `${S.goal} m` : "Off";
   });
 }
 
@@ -634,13 +634,13 @@ function buildGoalBox(el){
   el.innerHTML =
     (stepper ?
       `<div class="stepper">` +
-        `<button type="button" class="stepBtn" data-step="-1" aria-label="kürzer">−</button>` +
+        `<button type="button" class="stepBtn" data-step="-1" aria-label="shorter">−</button>` +
         `<b class="stepVal" data-goalval></b>` +
-        `<button type="button" class="stepBtn" data-step="1" aria-label="länger">+</button>` +
+        `<button type="button" class="stepBtn" data-step="1" aria-label="longer">+</button>` +
       `</div>` : "") +
     `<div class="chips">` +
       GOAL_PRESETS.map(v =>
-        `<button type="button" class="chip${v ? "" : " offChip"}" data-goal="${v}" aria-pressed="false">${v ? v + " m" : "Aus"}</button>`
+        `<button type="button" class="chip${v ? "" : " offChip"}" data-goal="${v}" aria-pressed="false">${v ? v + " m" : "Off"}</button>`
       ).join("") +
     `</div>`;
 }
@@ -674,14 +674,14 @@ function checkGoal(){
   if (!S.goal || S.goalReached) return;
   if (S.distance + 0.5 >= S.goal){
     S.goalReached = true;
-    logLine(`Ziel erreicht: ${Math.round(S.distance)} m / ${S.goal} m`);
-    toast(`Ziel erreicht: ${S.goal} m`);
+    logLine(`Goal reached: ${Math.round(S.distance)} m / ${S.goal} m`);
+    toast(`Goal reached: ${S.goal} m`);
     beep();
   }
 }
 
 /* ============ Parser ============ */
-function need(dv, o, n){ if (o + n > dv.byteLength) throw new Error("Frame zu kurz"); }
+function need(dv, o, n){ if (o + n > dv.byteLength) throw new Error("Frame too short"); }
 
 /*
  * Bit-Belegung nach FTMS-Spec / qdomyos-zwift (unterstützt ICONSOLE+ explizit):
@@ -884,13 +884,13 @@ function render(){
   const tt = $("#tTime");
   const ivWait = !iv && !S.tgoal && !!ivCfg().work;   // Intervall gewählt, Start erst mit dem ersten Zug
   if (iv && iv.done){
-    setText("vTimeLbl", "Intervall fertig");
+    setText("vTimeLbl", "Interval fertig");
     setText("vIvBig", "✓");
     setText("vTime", fmtTime(clockS(t)));
     tt.removeAttribute("data-phase");
     if (ivLast !== "done"){ ivLast = "done"; beep(); }
   } else if (iv){
-    const lbl = { prep: "Bereit", work: "Arbeit", rest: "Pause", warm: "Warm-up", cool: "Cool-down" }[iv.type];
+    const lbl = { prep: "Ready", work: "Work", rest: "Rest", warm: "Warm-up", cool: "Cool-down" }[iv.type];
     setText("vTimeLbl", lbl);
     setText("vIvBig", `${iv.round}/${iv.rounds}`);
     setText("vTime", fmtTime(iv.left));
@@ -901,25 +901,25 @@ function render(){
     }
   } else if (ivWait){
     const c = ivCfg();
-    setText("vTimeLbl", "Bereit");
+    setText("vTimeLbl", "Ready");
     setText("vIvBig", `1/${c.rounds}`);
     setText("vTime", fmtTime(IV_PREP));
     tt.dataset.phase = "prep";
   } else if (S.tgoal){
     const rem = Math.ceil(S.tgoal - clockS(t));
     if (rem <= 0){
-      setText("vTimeLbl", "Zeit-Ziel erreicht");
+      setText("vTimeLbl", "Time goal erreicht");
       setText("vTime", fmtTime(clockS(t)));
       if (!S.tgReached){ S.tgReached = true; beep(); }
     } else {
-      setText("vTimeLbl", "Restzeit");
+      setText("vTimeLbl", "Time left");
       setText("vTime", fmtTime(rem));
       if (rem <= 3 && tgTick !== rem){ tgTick = rem; tick(); }
     }
     setText("vIvBig", "");
     tt.removeAttribute("data-phase");
   } else {
-    setText("vTimeLbl", "Zeit");
+    setText("vTimeLbl", "Time");
     setText("vIvBig", "");
     setText("vTime", fmtTime(clockS(t)));
     tt.removeAttribute("data-phase");
@@ -934,7 +934,7 @@ function render(){
   $("#spmHero").classList.toggle("tgtOut", spmOut);
   if (spmOut && !S.spmOut && t - (S.spmBeepT || 0) > 8000){ S.spmBeepT = t; beep(); }   // einmal beim Verlassen des Bands
   S.spmOut = spmOut;
-  setText("vStroke", S.strokes > 3 && S.distance > 10 ? `${(S.distance / S.strokes).toFixed(1)} m pro Zug` : "");
+  setText("vStroke", S.strokes > 3 && S.distance > 10 ? `${(S.distance / S.strokes).toFixed(1)} m per stroke` : "");
 
   // Split (Hauptwert)
   const spS = fresh ? smoothSplit() : 0;
@@ -946,11 +946,11 @@ function render(){
   $("#splitHero").classList.toggle("ahead", !!S.pace && fresh && spS > 0 && spS <= S.pace);
   $("#splitHero").classList.toggle("behind", !!S.pace && fresh && spS > S.pace);
   const avgSplit = avgSplitOf(S.activeT || 0, S.distance, S.avgRef) || 0;
-  setText("vAct", S.activeT ? "aktiv " + fmtTime(S.activeT) : "");
+  setText("vAct", S.activeT ? "active " + fmtTime(S.activeT) : "");
   let avgTxt = avgSplit ? `Ø ${fmtSplit(avgSplit)[0]}${fmtSplit(avgSplit)[1]}` : "";
   if (S.pace){                                        // Ghost: wo wäre ich bei Ziel-Split?
     const d = Math.round(S.distance - clockS(t) * 500 / S.pace);
-    avgTxt += `${avgTxt ? " · " : ""}Ziel ${fmtSplit(S.pace)[0]} ${d >= 0 ? "+" : "−"}${Math.abs(d)} m ${d >= 0 ? "voraus" : "zurück"}`;
+    avgTxt += `${avgTxt ? " · " : ""}Target ${fmtSplit(S.pace)[0]} ${d >= 0 ? "+" : "−"}${Math.abs(d)} m ${d >= 0 ? "ahead" : "behind"}`;
   }
   setText("vSplitAvg", avgTxt);
 
@@ -961,20 +961,20 @@ function render(){
   distHero.classList.toggle("alarm", done);          // Ziel erreicht: Rand blinkt rot
   if (S.goal){
     const rem = Math.max(0, Math.ceil(S.goal - S.distance));
-    setText("vDistCap", done ? "Ziel erreicht ✓" : "Distanz");
+    setText("vDistCap", done ? "Goal reached ✓" : "Distance");
     setText("vDistBig", fmtNum(S.distance));
     setText("vDistFrac", `/${fmtNum(S.goal)}`);
     // Prognose: Restzeit bei aktuellem Tempo
     const eta = spS && rem > 0 ? rem * spS / 500 : null;
-    setText("vDistSub", done ? "" : `noch ${fmtNum(rem)} m${eta ? " · Ziel in ca. " + fmtTime(eta) : ""}`);
+    setText("vDistSub", done ? "" : `${fmtNum(rem)} m left${eta ? " · finish in ~ " + fmtTime(eta) : ""}`);
     $("#goalBar").style.display = "block";
     $("#goalFill").style.width = clamp(S.distance / S.goal * 100, 0, 100) + "%";
   } else {
-    setText("vDistCap", "Distanz");
+    setText("vDistCap", "Distance");
     setText("vDistBig", fmtNum(S.distance));
     setText("vDistFrac", "");
     setText("vDistSub", S.strokes > 3 && S.distance > 10
-      ? `${(S.distance / S.strokes).toFixed(1)} m pro Zug · ${S.strokes} Züge` : "Tippen: Distanz-Ziel setzen");
+      ? `${(S.distance / S.strokes).toFixed(1)} m per stroke · ${S.strokes} strokes` : "Tap: set distance goal");
     $("#goalBar").style.display = "none";
   }
 
@@ -986,14 +986,14 @@ function render(){
   const hrHtml = setUnit("vHr", hrV, "bpm");          // nur bei Änderung neu schreiben
   if ($("#vHr").dataset.v !== hrHtml){ $("#vHr").dataset.v = hrHtml; $("#vHr").innerHTML = hrHtml; }
   $("#vHr").style.color = zone == null ? "" : zone === 1 ? "#34d399" : zone === 2 ? "#fbbf24" : "#f87171";
-  setText("vHrLbl", zone ? `Puls · Zone ${zone}` : "Puls");
+  setText("vHrLbl", zone ? `HR · Zone ${zone}` : "HR");
 
 
   const dot = $("#dot"), st = $("#vStatus");
-  if (!S.connected) { dot.className = "dot"; st.textContent = "getrennt"; }
+  if (!S.connected) { dot.className = "dot"; st.textContent = "disconnected"; }
   else if (fresh)   { dot.className = "dot live"; st.textContent = "live"; }
-  else if (S.lastFrame && t - S.lastFrame > 10000){ dot.className = "dot lost"; st.textContent = "keine Daten"; }   // Verbindung weg?
-  else              { dot.className = "dot stale"; st.textContent = "warte"; }
+  else if (S.lastFrame && t - S.lastFrame > 10000){ dot.className = "dot lost"; st.textContent = "no data"; }   // Verbindung weg?
+  else              { dot.className = "dot stale"; st.textContent = "waiting"; }
   syncGate();
 }
 
@@ -1128,12 +1128,12 @@ async function connect(opts = {}){
   err.style.display = "none";
 
   if (!navigator.bluetooth){
-    err.textContent = "Web Bluetooth ist auf diesem Browser nicht verfügbar. Nötig: Chrome für Android, Seite über https (oder localhost).";
+    err.textContent = "Web Bluetooth is not available in this browser. Needs Chrome for Android, page over https (or localhost).";
     err.style.display = "block";
     return;
   }
 
-  if (connecting){ toast("Verbindung läuft bereits …"); return; }
+  if (connecting){ toast("Connection already in progress …"); return; }
 
   // Manueller Aufbau hat Vorrang vor der automatischen Suche
   autoOff = false; autoGen++;
@@ -1185,18 +1185,18 @@ async function attachUI(device, opts = {}){
   const label = btn.textContent;
   connecting = true;
   btn.disabled = true;
-  btn.textContent = "Verbinde …";
+  btn.textContent = "Connecting …";
   try {
     await attach(device);
     setAutoMsg("");
     return true;
   } catch (e){
-    logLine("Verbindung fehlgeschlagen: " + (e.message || e));
+    logLine("Connection failed: " + (e.message || e));
     if (opts.auto){
-      setAutoMsg("Konsole nicht erreichbar – versuche es weiter …");
+      setAutoMsg("Console not reachable – still trying …");
     } else {
-      err.textContent = "Verbindung fehlgeschlagen: " + (e.message || e) +
-        "  ·  Ist die Konsole noch mit einer anderen App (z. B. nRF Connect) verbunden?";
+      err.textContent = "Connection failed: " + (e.message || e) +
+        "  ·  Is the console still connected to another app (e.g. nRF Connect)?";
       err.style.display = "block";
     }
     S.connected = false;
@@ -1256,7 +1256,7 @@ async function autoLoop(){
       }
       if (!d) return;                         // noch kein Gerät bekannt → einmal manuell verbinden
       if (!alive()) break;
-      setAutoMsg("Suche Konsole …");
+      setAutoMsg("Searching for console …");
       if (d.watchAdvertisements) await waitAdvert(d, 15000);
       if (!alive()) break;
       if (await attachUI(d, { auto:true })) return;
@@ -1283,7 +1283,7 @@ async function attach(device){
   device.removeEventListener("gattserverdisconnected", onDisconnected);
   device.addEventListener("gattserverdisconnected", onDisconnected);
 
-  logLine(`Verbinde mit ${device.name || device.id}`);
+  logLine(`Connecting to ${device.name || device.id}`);
   const server = await connectGatt(device);
   S.server = server;
   S.connected = true;
@@ -1297,19 +1297,19 @@ async function attach(device){
   const ftms = await findFTMS(server);
 
   if (!S.device || !S.device.gatt.connected){
-    throw new Error("Die Konsole hat die Verbindung während des Aufbaus getrennt.");
+    throw new Error("The console disconnected while connecting.");
   }
 
   // Zusätzlich alle erlaubten Services für die Diagnose auflisten
   let services = [];
   try { services = await server.getPrimaryServices(); }
-  catch(e){ logLine("Services nicht lesbar: " + (e.message || e)); }
+  catch(e){ logLine("Services not readable: " + (e.message || e)); }
   const lines = [];
   for (const svc of services){
     lines.push(`Service ${svc.uuid}`);
     let chars = [];
     try { chars = await svc.getCharacteristics(); }
-    catch(e){ lines.push(`   (keine Characteristics: ${e.message})`); continue; }
+    catch(e){ lines.push(`   (no characteristics: ${e.message})`); continue; }
     for (const c of chars){
       const p = ["read","write","writeWithoutResponse","notify","indicate"].filter(k => c.properties[k]);
       lines.push(`   ${c.uuid}  [${p.join(", ") || "—"}]`);
@@ -1317,19 +1317,19 @@ async function attach(device){
     }
   }
   if (!lines.length){
-    lines.push(services.length ? "(keine Characteristics lesbar)" : "(keine Services sichtbar)");
+    lines.push(services.length ? "(no characteristics readable)" : "(no services visible)");
   }
   $("#diagChars").textContent = lines.join("\n");
 
   $("#diagInfo").innerHTML =
-    `<b>${device.name || "unbenannt"}</b><br>` +
+    `<b>${device.name || "unnamed"}</b><br>` +
     `ID: ${device.id}<br>` +
-    `FTMS: ${ftms ? "vorhanden" : "fehlt"}<br>` +
+    `FTMS: ${ftms ? "present" : "missing"}<br>` +
     `Build: ${BUILD}`;
 
   if (!ftms){
-    logLine("Kein FTMS-Service gefunden.");
-    toast("Kein FTMS-Dienst — siehe Diagnose");
+    logLine("No FTMS service found.");
+    toast("No FTMS service — see diagnostics");
     openSheet();
     return;
   }
@@ -1337,7 +1337,7 @@ async function attach(device){
   // Characteristics des FTMS
   let chars = [];
   try { chars = await ftms.getCharacteristics(); }
-  catch(e){ logLine("FTMS-Characteristics nicht lesbar: " + (e.message || e)); }
+  catch(e){ logLine("FTMS characteristics not readable: " + (e.message || e)); }
 
   // Fallback: Rower Data direkt holen
   if (!chars.length){
@@ -1366,17 +1366,17 @@ async function attach(device){
     }
   }
 
-  $("#diagInfo").innerHTML += `<br>Steuerpunkt (0x2ad9): ${S.cp ? "vorhanden" : "fehlt"}`;
+  $("#diagInfo").innerHTML += `<br>Control point (0x2ad9): ${S.cp ? "present" : "missing"}`;
 
   if (!dataFound){
-    logLine("FTMS vorhanden, aber weder Rower- noch Bike-Data.");
-    toast("Keine Rower-Daten — Diagnose öffnen");
+    logLine("FTMS present, but neither rower nor bike data.");
+    toast("No rower data — open diagnostics");
     openSheet();
   } else {
     // Falls die Konsole erst während eines Programms sendet
     setTimeout(() => {
       if (S.connected && now() - S.lastFrame > 4500){
-        logLine("Noch keine Rower-Daten — an der Konsole ein Programm starten bzw. losrudern.");
+        logLine("No rower data yet — start a program on the console or start rowing.");
       }
     }, 5000);
   }
@@ -1403,34 +1403,34 @@ async function connectGatt(device){
   let lastErr = null;
   for (let attempt = 1; attempt <= 3; attempt++){
     try {
-      logLine(`GATT verbinden (Versuch ${attempt}/3) …`);
+      logLine(`GATT connecting (attempt ${attempt}/3) …`);
       const server = await device.gatt.connect();
       await sleep(250);                         // kurz warten, ob die Verbindung hält
       if (device.gatt.connected) return server;
-      logLine("Verbindung wurde direkt nach dem Aufbau wieder getrennt.");
+      logLine("Disconnected right after connecting.");
     } catch (e){
       lastErr = e;
-      logLine(`GATT-Fehler (Versuch ${attempt}/3): ${e.message || e}`);
+      logLine(`GATT error (attempt ${attempt}/3): ${e.message || e}`);
     }
     await sleep(700);
   }
-  throw lastErr || new Error("Die Konsole hat die Verbindung sofort wieder getrennt.");
+  throw lastErr || new Error("The console disconnected immediately.");
 }
 
 async function findFTMS(server){
   for (let i = 0; i < 3; i++){
     try { return await server.getPrimaryService(FTMS); }
-    catch(e){ logLine(`FTMS nicht abrufbar (Versuch ${i+1}/3): ${e.message || e}`); }
+    catch(e){ logLine(`FTMS not abrufbar (attempt ${i+1}/3): ${e.message || e}`); }
 
     try {
       const all = await server.getPrimaryServices();
       const f = all.find(s => matches16(s, FTMS));
       if (f) return f;
       logLine(all.length
-        ? `${all.length} Services sichtbar, aber kein FTMS`
-        : "Service-Liste ist leer (Android-GATT-Cache?)");
+        ? `${all.length} services visible, but no FTMS`
+        : "Service list is empty (Android GATT cache?)");
     } catch(e){
-      logLine("Services nicht lesbar: " + (e.message || e));
+      logLine("Services not readable: " + (e.message || e));
     }
 
     if (!S.device || !S.device.gatt.connected) return null;
@@ -1448,17 +1448,17 @@ async function subscribe(char, handler){
       const m = handler ? handler(dv) : parseFrame(char, dv);
       if (m) applyMetrics(m);
     } catch (e){
-      logLine(`Parse-Fehler ${char.uuid.slice(4,8)}: ${e.message}  [${hex(u8)}]`);
+      logLine(`Parse error ${char.uuid.slice(4,8)}: ${e.message}  [${hex(u8)}]`);
     }
   };
   char.addEventListener("characteristicvaluechanged", fn);
   for (let i = 0; i < 3; i++){
     try {
       await char.startNotifications();
-      logLine(`Notify an ${char.uuid.slice(4,8)} aktiv`);
+      logLine(`Notify an ${char.uuid.slice(4,8)} active`);
       return true;
     } catch(e){
-      logLine(`Notify ${char.uuid.slice(4,8)} fehlgeschlagen (Versuch ${i+1}/3): ${e.message || e}`);
+      logLine(`Notify ${char.uuid.slice(4,8)} failed (attempt ${i+1}/3): ${e.message || e}`);
       if (!S.device || !S.device.gatt.connected) return false;
       await sleep(400);
     }
@@ -1483,7 +1483,7 @@ function onCP(ev){
   if (u8[0] === 0x80){
     const op = u8[1], res = u8[2];
     if (res === 0x01) logLine(`CP OK (op ${op.toString(16)})`);
-    else logLine(`CP abgelehnt (op ${op.toString(16)}, result ${res})`);
+    else logLine(`CP rejected (op ${op.toString(16)}, result ${res})`);
   }
 }
 
@@ -1492,8 +1492,8 @@ async function cpWrite(bytes){
   const arr = new Uint8Array(bytes);
   try { await S.cp.writeValueWithResponse(arr); logLine("CP → " + hex(arr)); return true; }
   catch(e1){
-    try { await S.cp.writeValue(arr); logLine("CP → " + hex(arr) + " (ohne Response)"); return true; }
-    catch(e2){ logLine("CP Schreiben fehlgeschlagen: " + (e2.message || e2)); return false; }
+    try { await S.cp.writeValue(arr); logLine("CP → " + hex(arr) + " (without response)"); return true; }
+    catch(e2){ logLine("CP write failed: " + (e2.message || e2)); return false; }
   }
 }
 
@@ -1505,8 +1505,8 @@ async function requestControl(){
 
 function onDisconnected(ev){
   if (ev && ev.target && ev.target !== S.device) return;   // alte Verbindung
-  if (connecting){ logLine("Alte Verbindung getrennt (ignoriert)"); return; }
-  logLine("Verbindung getrennt");
+  if (connecting){ logLine("Old connection closed (ignored)"); return; }
+  logLine("Disconnected");
   sessSave();
   vendorStop();
   S.connected = false;
@@ -1515,7 +1515,7 @@ function onDisconnected(ev){
   $("#gate").classList.remove("hide");
   $("#live").classList.remove("on");
   $("#errBox").style.display = "none";
-  toast("Verbindung getrennt");
+  toast("Disconnected");
   setTimeout(autoLoop, 1500);               // automatisch neu verbinden
 }
 
@@ -1589,7 +1589,7 @@ function resetTrip(){
   spBuf.length = 0; samples.length = 0; wBuf.length = 0;
   S.wSum = S.wN = S.wAvg = 0;
   sessStart();                                       // neuer Verlaufseintrag
-  logLine("Zeit-Reset: Zeit, Distanz und Werte auf 0 (Ziel bleibt)");
+  logLine("Time reset: time, distance and values to 0 (goal stays)");
 }
 $("#tTime").addEventListener("click", resetTrip);
 
@@ -1614,7 +1614,7 @@ let vendorWriteFails = 0;
 
 function vendorChars(){
   if (S.vendorChars.length) return S.vendorChars;
-  toast("Kein 0xFFF0-Dienst gefunden");
+  toast("No 0xFFF0 service found");
   return [];
 }
 
@@ -1638,7 +1638,7 @@ async function vendorWrite(pkt){
     catch(e){ lastErr = e; }
   }
   if (vendorWriteFails++ < 3)
-    logLine(`Vendor write ${w.uuid.slice(4,8)} fehlgeschlagen: ${lastErr && (lastErr.message || lastErr)}`);
+    logLine(`Vendor write ${w.uuid.slice(4,8)} failed: ${lastErr && (lastErr.message || lastErr)}`);
   return false;
 }
 
@@ -1687,20 +1687,20 @@ function onVendor(ev){
         if (fr[i] !== S.vendor.lastFrame[i] && (i >= 17 || ch.length < 3)) ch.push(`[${i}] ${S.vendor.lastFrame[i]}→${fr[i]}`);
       if (ch.length && t - S.vendor.lastDiff > 800 && S.vendor.diffs++ < 40){
         S.vendor.lastDiff = t;
-        logLine(`b2 Änderung: ${ch.join(" ")}`);
+        logLine(`b2 change: ${ch.join(" ")}`);
       }
     }
     S.vendor.lastFrame = fr;
     const vo = $("#vendorOut");
     if (vo && $("#sheet").classList.contains("on"))
-      vo.textContent = `letzter b2-Frame:\n${hex(fr)}\nByte[18]=${fr[18]} → Stufe ${fr[18]-1}`;
+      vo.textContent = `last b2 frame:\n${hex(fr)}\nByte[18]=${fr[18]} → level ${fr[18]-1}`;
 
     // Telemetrie: f0 b2, Stufe steht in Byte 18 (1-basiert kodiert)
     const lvl = vendorBuf[18] - 1;
     if (lvl >= 1 && lvl <= 32){
       if (S.vendor.lastRes !== lvl){
         S.vendor.lastRes = lvl;
-        logLine(`Widerstandsstufe aus Hersteller-Frame: ${lvl}`);
+        logLine(`Resistance level from manufacturer frame: ${lvl}`);
       }
       S.res = lvl;
       S.resVendor = true;
@@ -1720,7 +1720,7 @@ function vendorStart(){
     if (c.properties.read){
       c.readValue()
         .then(v => logLine(`Vendor read ${c.uuid.slice(4,8)} ${hex(new Uint8Array(v.buffer, v.byteOffset, v.byteLength))}`))
-        .catch(e => logLine(`Vendor read ${c.uuid.slice(4,8)} fehlgeschlagen: ${e.message || e}`));
+        .catch(e => logLine(`Vendor read ${c.uuid.slice(4,8)} failed: ${e.message || e}`));
     }
   }
   // Bevorzugt FFF2 als Kommando-Kanal, sonst irgendein schreibbarer Characteristic
@@ -1728,11 +1728,11 @@ function vendorStart(){
   const w = writable.find(c => /fff2/i.test(c.uuid)) || writable[0];
   const notes = chars.filter(c => c.properties.notify || c.properties.indicate);
   if (!w){
-    logLine("Vendor: kein schreibbarer Characteristic gefunden");
+    logLine("Vendor: no writable characteristic found");
     return;
   }
   if (!notes.length){
-    logLine("Vendor: kein Notify-Characteristic gefunden");
+    logLine("Vendor: no notify characteristic found");
     return;
   }
 
@@ -1744,8 +1744,8 @@ function vendorStart(){
     c.removeEventListener("characteristicvaluechanged", onVendor);
     c.addEventListener("characteristicvaluechanged", onVendor);
     c.startNotifications()
-      .then(() => logLine(`Vendor notify ${c.uuid.slice(4,8)} aktiv`))
-      .catch(e => logLine(`Vendor notify ${c.uuid.slice(4,8)} fehlgeschlagen: ${e.message || e}`));
+      .then(() => logLine(`Vendor notify ${c.uuid.slice(4,8)} active`))
+      .catch(e => logLine(`Vendor notify ${c.uuid.slice(4,8)} failed: ${e.message || e}`));
   }
 
   // Die Konsole liefert ihre Telemetrie (b2) erst, wenn der Hersteller-
@@ -1766,7 +1766,7 @@ function vendorStart(){
       if (!S.vendor) return;
       // Stufe kann jederzeit an der Konsole geändert werden → dauerhaft nachfragen
       if (S.vendor.lastRes == null && ++S.vendor.tries === 20)
-        logLine("Widerstandsstufe noch nicht im Hersteller-Frame gefunden (frage weiter).");
+        logLine("Resistance level not yet found in manufacturer frame (still asking).");
       vendorWrite(VENDOR_READ);
     }, 2000);
   }, 1500);
@@ -1785,13 +1785,13 @@ async function vendorPing(){
   if (!S.vendor){
     const writable = chars.filter(c => c.properties.write || c.properties.writeWithoutResponse);
     const w = writable.find(c => /fff2/i.test(c.uuid)) || writable[0];
-    if (!w){ out.textContent = "Kein schreibbarer Characteristic in 0xFFF0."; return; }
+    if (!w){ out.textContent = "No writable characteristic in 0xFFF0."; return; }
     S.vendor = { w, lastLog:0, lastRes:null, timer:0, tries:0, lastFrame:null, lastDiff:0, diffs:0 };
   }
   const ok = await vendorWrite(VENDOR_PING);
-  out.textContent = (ok ? "Ping gesendet an " : "Ping fehlgeschlagen an ") +
+  out.textContent = (ok ? "Ping sent to " : "Ping failed for ") +
     S.vendor.w.uuid + "\n" + hex(VENDOR_PING);
-  logLine("Vendor ping → " + hex(VENDOR_PING) + (ok ? "" : " (fehlgeschlagen)"));
+  logLine("Vendor ping → " + hex(VENDOR_PING) + (ok ? "" : " (failed)"));
 }
 
 async function vendorSubscribe(){
@@ -1799,7 +1799,7 @@ async function vendorSubscribe(){
   const out = $("#vendorOut");
   if (!chars.length) return;
   vendorStart();
-  out.textContent = "Hersteller-Telegramme abonniert; Widerstand wird automatisch gelesen.";
+  out.textContent = "Manufacturer messages subscribed; resistance is read automatically.";
 }
 
 /* ============ Verlauf (Fahrten speichern) ============ */
@@ -1841,7 +1841,7 @@ function sessSave(){
   list.push(sess);
   while (list.length > 30) list.shift();
   try { localStorage.setItem(SESS_KEY, JSON.stringify(list)); }
-  catch(e){ logLine("Verlauf konnte nicht gespeichert werden"); }
+  catch(e){ logLine("History could not be saved"); }
 }
 window.addEventListener("pagehide", sessSave);
 
@@ -1864,14 +1864,14 @@ function sessSummary(s){
 
 function fmtSessDate(id){
   const d = new Date(id);
-  return d.toLocaleDateString("de-CH") + "  " + d.toTimeString().slice(0, 5);
+  return d.toLocaleDateString("en-GB") + "  " + d.toTimeString().slice(0, 5);
 }
 
 function renderHist(){
   const body = $("#histBody");
   const list = loadSess().slice().reverse();
   if (!list.length){
-    body.innerHTML = `<p class="kv">Noch keine Fahrten gespeichert.</p>`;
+    body.innerHTML = `<p class="kv">No rides saved yet.</p>`;
     return;
   }
   body.innerHTML = list.map(s => {
@@ -1880,7 +1880,7 @@ function renderHist(){
     return `<button type="button" class="hItem" data-sess="${s.id}">` +
       `<b>${fmtSessDate(s.id)}</b><br>` +
       `${fmtNum(m.dist)} m in ${fmtTime(m.el)} · Ø ${a}${b} /500 m<br>` +
-      `Ø ${m.watt != null ? Math.round(m.watt) : "--"} W · Ø Puls ${m.hr != null ? Math.round(m.hr) : "--"} bpm` +
+      `Ø ${m.watt != null ? Math.round(m.watt) : "--"} W · Ø HR ${m.hr != null ? Math.round(m.hr) : "--"} bpm` +
       `</button>`;
   }).join("");
 }
@@ -1929,16 +1929,16 @@ function renderHistDetail(id){
   const m = sessSummary(s);
   const [a, b] = m.split ? fmtSplit(m.split) : ["--", ""];
   $("#histBody").innerHTML =
-    `<div class="row"><button type="button" class="btn" id="histBack">← Liste</button>` +
+    `<div class="row"><button type="button" class="btn" id="histBack">← List</button>` +
     `<button type="button" class="btn" id="exTcx" data-sess="${s.id}">TCX</button>` +
     `<button type="button" class="btn" id="exCsv" data-sess="${s.id}">CSV</button>` +
-    `<button type="button" class="btn danger" id="histDel" data-sess="${s.id}">Löschen</button></div>` +
+    `<button type="button" class="btn danger" id="histDel" data-sess="${s.id}">Delete</button></div>` +
     `<div class="kv"><b>${fmtSessDate(s.id)}</b><br>` +
-    `${fmtNum(m.dist)} m in ${fmtTime(m.el)} · Ø ${a}${b} /500 m · Ø ${m.watt != null ? Math.round(m.watt) : "--"} W · Ø Puls ${m.hr != null ? Math.round(m.hr) : "--"} bpm</div>` +
-    `<div class="kv">Puls-Zonen: Z1 ${fmtTime(m.zones[0])} · Z2 ${fmtTime(m.zones[1])} · Z3 ${fmtTime(m.zones[2])}</div>` +
+    `${fmtNum(m.dist)} m in ${fmtTime(m.el)} · Ø ${a}${b} /500 m · Ø ${m.watt != null ? Math.round(m.watt) : "--"} W · Ø HR ${m.hr != null ? Math.round(m.hr) : "--"} bpm</div>` +
+    `<div class="kv">HR zones: Z1 ${fmtTime(m.zones[0])} · Z2 ${fmtTime(m.zones[1])} · Z3 ${fmtTime(m.zones[2])}</div>` +
     (s.laps && s.laps.length ? `<div class="kv">500-m-Splits: ${s.laps.map(l => `${l.n * 500} m ${fmtSplit(l.s)[0]}${fmtSplit(l.s)[1]}${l.spm ? " · " + l.spm + " spm" : ""}`).join(" · ")}</div>` : "") +
     `<canvas id="histChart"></canvas>` +
-    `<div class="kv">Grün: Split (oben = schneller) · Pink: Watt · Rot: Puls. Die Zahlen am Rand zeigen den Bereich jeder Linie (Min/Max).</div>`;
+    `<div class="kv">Green: split (top = faster) · Pink: watts · Red: HR. The numbers at the edge show each line's range (min/max).</div>`;
   drawHist(s.pts);
 }
 
@@ -2033,7 +2033,7 @@ $("#histBody").addEventListener("click", ev => {
   if (ev.target.id === "exTcx") return exportSess(ev.target.dataset.sess, "tcx");
   if (ev.target.id === "exCsv") return exportSess(ev.target.dataset.sess, "csv");
   if (ev.target.id === "histDel"){
-    if (!confirm("Diese Fahrt löschen?")) return;
+    if (!confirm("Delete this ride?")) return;
     const id = String(ev.target.dataset.sess);
     try { localStorage.setItem(SESS_KEY, JSON.stringify(loadSess().filter(x => String(x.id) !== id))); } catch(e){}
     renderHist();
@@ -2046,7 +2046,7 @@ function closeSheet(){ $("#sheet").classList.remove("on"); }
 
 // Intervall-Auswahl (im Ziel-Fenster)
 function ivCfg(){
-  if (S.ivKey === "custom") return { key: "custom", label: "Eigen", ...S.ivCustom };
+  if (S.ivKey === "custom") return { key: "custom", label: "Custom", ...S.ivCustom };
   return IV_PRESETS.find(p => p.key === S.ivKey) || IV_PRESETS[0];
 }
 // Trainingsuhr für Anzeige, Zeit-Ziel und Pacer: 0 bis zum ersten Zug, dann läuft sie
@@ -2057,10 +2057,10 @@ let modeTagTxt = null;
 function updateModeTag(){
   const parts = [];
   const c = ivCfg();
-  if (c.work) parts.push(S.ivKey === "custom" ? `Eigen ${c.work}/${c.rest} s ×${c.rounds}` : c.label);
+  if (c.work) parts.push(S.ivKey === "custom" ? `Custom ${c.work}/${c.rest} s ×${c.rounds}` : c.label);
   else if (S.goal) parts.push(`${S.goal} m`);
   else if (S.tgoal) parts.push(`${Math.round(S.tgoal / 60)} min`);
-  else if (S.spmGoal) parts.push(`Schlagzahl ${S.spmGoal}`);
+  else if (S.spmGoal) parts.push(`Stroke rate ${S.spmGoal}`);
   if (S.pace) parts.push(`Pace ${fmtSplit(S.pace)[0]}`);
   const txt = parts.join(" · ");
   if (txt === modeTagTxt) return;
@@ -2079,14 +2079,14 @@ function updateIvUI(){
   if (ce) ce.style.display = S.ivKey === "custom" ? "flex" : "none";
 }
 document.querySelectorAll("[data-ivs]").forEach(el => {
-  el.innerHTML = `<h3 class="mLbl">Intervall</h3><div class="chips">` +
+  el.innerHTML = `<h3 class="mLbl">Interval</h3><div class="chips">` +
     IV_PRESETS.map(p => `<button type="button" class="chip${p.key === "off" ? " offChip" : ""}" data-iv="${p.key}" aria-pressed="false">${p.label}</button>`).join("") +
     `</div>`;
 });
 function setIv(key){
-  if (key !== "off" && S.goal) setGoal(0);           // ein Intervall schaltet das Distanz-Ziel ab
-  if (key !== "off" && S.tgoal) setTimeGoal(0);      // … und das Zeit-Ziel
-  if (key !== "off" && S.spmGoal) setSpmGoal(0);     // … und das Schlagzahl-Ziel
+  if (key !== "off" && S.goal) setGoal(0);           // ein Interval schaltet das Distance goal ab
+  if (key !== "off" && S.tgoal) setTimeGoal(0);      // … und das Time goal
+  if (key !== "off" && S.spmGoal) setSpmGoal(0);     // … und das Stroke-rate target
   S.ivKey = key;
   S.ivStart = 0; ivLast = -1; ivTick = -1;
   try { localStorage.setItem(IV_KEY, key); } catch(e){}
@@ -2101,9 +2101,9 @@ document.addEventListener("click", ev => {
 });
 updateIvUI();
 
-// Vorlauf vor dem ersten Intervall ("Bereit"), in Sekunden
+// Vorlauf vor dem ersten Interval ("Ready"), in Sekunden
 const IV_PREP = 10;
-// Phasenliste: Vorlauf, dann Arbeit/Pause je Runde – die letzte Pause entfällt
+// Phasenliste: Vorlauf, dann Work/Rest je Runde – die letzte Rest entfällt
 function ivPlan(c){
   const ph = [];
   if (IV_PREP) ph.push({ type: "prep", dur: IV_PREP, round: 1 });
@@ -2115,7 +2115,7 @@ function ivPlan(c){
   if (c.cool) ph.push({ type: "cool", dur: c.cool * 60, round: c.rounds });
   return ph;
 }
-// Aktuelle Intervall-Phase: null = kein Intervall, sonst Phase/Runde/Restsekunden
+// Aktuelle Interval-Phase: null = kein Interval, sonst Phase/Runde/Restsekunden
 function ivState(t){
   const c = ivCfg();
   if (!c.work || !S.ivStart) return null;
@@ -2129,10 +2129,10 @@ function ivState(t){
   return { done: true, rounds: c.rounds };
 }
 
-// Zeit-Ziel (Countdown) und eigenes Intervall
+// Time goal (Countdown) und eigenes Interval
 function setTimeGoal(min){
   S.tgoal = (min || 0) * 60; S.tgReached = false; tgTick = -1;
-  if (S.tgoal) S.gt0 = 0;                                // Countdown startet mit dem nächsten Zug
+  if (S.tgoal) S.gt0 = 0;                                // Countdown startet mit dem nächsten stroke
   if (S.tgoal){ if (S.goal) setGoal(0); if (S.ivKey !== "off") setIv("off"); if (S.spmGoal) setSpmGoal(0); }
   try { localStorage.setItem(TG_KEY, String(min || 0)); } catch(e){}
   updateTgUI(); render();
@@ -2145,8 +2145,8 @@ function updateTgUI(){
   });
 }
 document.querySelectorAll("[data-tgs]").forEach(el => {
-  el.innerHTML = `<h3 class="mLbl">Zeit-Ziel</h3><div class="chips">` +
-    TG_PRESETS.map(m => `<button type="button" class="chip${m ? "" : " offChip"}" data-tg="${m}" aria-pressed="false">${m ? m + " min" : "Aus"}</button>`).join("") +
+  el.innerHTML = `<h3 class="mLbl">Time goal</h3><div class="chips">` +
+    TG_PRESETS.map(m => `<button type="button" class="chip${m ? "" : " offChip"}" data-tg="${m}" aria-pressed="false">${m ? m + " min" : "Off"}</button>`).join("") +
     `</div>`;
 });
 document.addEventListener("click", ev => {
@@ -2157,7 +2157,7 @@ document.addEventListener("click", ev => {
 });
 updateTgUI();
 
-// Schlagzahl-Ziel: Band ±2 spm um das Ziel, Anzeige grün/rot, Signalton beim Verlassen
+// Stroke-rate target: Band ±2 spm um das Goal, Anzeige grün/rot, Beep beim Verlassen
 function setSpmGoal(v){
   S.spmGoal = Number(v) || 0; S.spmOut = false;
   if (S.spmGoal){ if (S.goal) setGoal(0); if (S.ivKey !== "off") setIv("off"); if (S.tgoal) setTimeGoal(0); }
@@ -2172,8 +2172,8 @@ function updateSpmUI(){
   });
 }
 document.querySelectorAll("[data-spms]").forEach(el => {
-  el.innerHTML = `<h3 class="mLbl">Schlagzahl-Ziel</h3><div class="chips">` +
-    SPM_PRESETS.map(v => `<button type="button" class="chip${v ? "" : " offChip"}" data-spm="${v}" aria-pressed="false">${v ? v + " spm" : "Aus"}</button>`).join("") +
+  el.innerHTML = `<h3 class="mLbl">Stroke-rate target</h3><div class="chips">` +
+    SPM_PRESETS.map(v => `<button type="button" class="chip${v ? "" : " offChip"}" data-spm="${v}" aria-pressed="false">${v ? v + " spm" : "Off"}</button>`).join("") +
     `</div>`;
 });
 document.addEventListener("click", ev => {
@@ -2184,7 +2184,7 @@ document.addEventListener("click", ev => {
 });
 updateSpmUI();
 
-// Eigenes Intervall: Arbeit/Pause/Runden/Warm-up/Cool-down speichern
+// Customes Interval: Work/Rest/Rounds/Warm-up/Cool-down speichern
 const clampN = (v, a, b) => Math.min(b, Math.max(a, Number(v) || 0));
 function setIvCustom(){
   S.ivCustom = {
@@ -2199,7 +2199,7 @@ function setIvCustom(){
 $("#cArb").value = S.ivCustom.work; $("#cRest").value = S.ivCustom.rest; $("#cRds").value = S.ivCustom.rounds;
 $("#cWarm").value = S.ivCustom.warm; $("#cCool").value = S.ivCustom.cool;
 
-// Ziel-Split: "m:ss" oder Sekunden, leer = aus
+// Target split: "m:ss" oder Sekunden, leer = aus
 function setPace(v){
   const m = String(v).trim().match(/^(\d+):(\d{1,2})$/);
   let sec = m ? Number(m[1]) * 60 + Number(m[2]) : Number(v) || 0;
@@ -2212,7 +2212,7 @@ function setPace(v){
 $("#paceInput").addEventListener("change", ev => setPace(ev.target.value));
 $("#paceInput").value = S.pace ? fmtSplit(S.pace)[0] : "";
 
-// Pro 500 m: Split und Schlagzahl als Eintrag in der Fahrt
+// Pro 500 m: Split und Stroke rate als Eintrag in der ride
 function checkLaps(){
   if (!sess || !S.distance) return;
   const mark = Math.floor(S.distance / 500);
@@ -2227,7 +2227,7 @@ function checkLaps(){
   toast(`${mark * 500} m · ${a}${b} /500 m`);
 }
 
-// Distanz-Ziel: Stepper aufbauen (Startbildschirm + Ziel-Fenster)
+// Distance goal: Stepper aufbauen (Startbildschirm + Goal-Fenster)
 document.querySelectorAll("[data-goals]").forEach(buildGoalBox);
 updateGoalUI();
 
@@ -2254,7 +2254,7 @@ document.addEventListener("pointerdown", ev => {
 document.addEventListener("pointerup", stopStep);
 document.addEventListener("pointercancel", stopStep);
 
-// Ziel-Fenster: Tippen auf die Distanz-Kachel
+// Goal-Fenster: Tap auf die Distance-Kachel
 function openGoal(){ $("#goalSheet").classList.add("on"); }
 function closeGoal(){ $("#goalSheet").classList.remove("on"); }
 $("#distHero").addEventListener("click", openGoal);
@@ -2265,13 +2265,13 @@ $("#goalDone").addEventListener("click", closeGoal);
 // Ton bei der ersten Berührung entsperren
 document.addEventListener("pointerdown", ensureAudio, { passive: true });
 document.querySelectorAll(".beepTest").forEach(b =>
-  b.addEventListener("click", () => { ensureAudio(); beep(); toast("Signalton"); }));
+  b.addEventListener("click", () => { ensureAudio(); beep(); toast("Beep"); }));
 
-// requestDevice braucht die frische Nutzergeste → zuerst connect(), erst danach Vollbild
+// requestDevice braucht die frische Nutzergeste → zuerst connect(), erst danach Full screen
 $("#connect").addEventListener("click", () => { connect(); goFullscreen(); });
 $("#connectPick").addEventListener("click", () => { connect({ pick: true }); goFullscreen(); });
 $("#connectAny").addEventListener("click", () => { connect({ any: true }); goFullscreen(); });
-// Vollbild nachholen, falls es beim Verbinden nicht ging
+// Full screen nachholen, falls es beim Connect not ging
 document.addEventListener("pointerdown", () => {
   if (S.connected && !document.fullscreenElement) goFullscreen();
 }, { passive:true });
@@ -2279,12 +2279,12 @@ $("#diagBtn").addEventListener("click", openSheet);
 $("#demoBtn").addEventListener("click", () => { location.search = "?demo=1"; });
 $("#sheetClose").addEventListener("click", closeSheet);
 $("#gear").addEventListener("click", openSheet);
-// Max-Puls bzw. Alter eingeben → Zonen neu berechnen
+// Max HR bzw. Age eingeben → Zonen neu berechnen
 function updateHfUI(){
   const [lo, hi] = zoneBounds();
   $("#hfInfo").textContent = S.hfmax
-    ? `Max-Puls ${S.hfmax} · Zone 2 ab ${lo} bpm · Zone 3 ab ${hi} bpm`
-    : `Feste Grenzen: Zone 2 ab 120 bpm · Zone 3 ab 150 bpm`;
+    ? `Max HR ${S.hfmax} · Zone 2 from ${lo} bpm · Zone 3 from ${hi} bpm`
+    : `Fixed limits: zone 2 from 120 bpm · zone 3 from 150 bpm`;
 }
 function setHfmax(v){
   S.hfmax = Math.max(0, Math.round(Number(v) || 0));
@@ -2301,7 +2301,7 @@ $("#ageInput").addEventListener("change", ev => {
 updateHfUI();
 $("#hfInput").value = S.hfmax || "";
 
-// Modi-Seite über den Werten öffnen / zurück – ohne zu trennen
+// Modes-Seite über den Werten öffnen / behind – ohne zu trennen
 function syncGate(){
   const c = !!S.connected;
   document.body.classList.toggle("modi", c && !$("#gate").classList.contains("hide"));
@@ -2332,30 +2332,30 @@ $("#actCopy").addEventListener("click", async () => {
   const text = rawLog.join("\n") || "—";
   try {
     await navigator.clipboard.writeText(text);
-    toast("Log kopiert");
+    toast("Log copied");
   } catch(e){
     const ta = document.createElement("textarea");
     ta.value = text;
     document.body.appendChild(ta);
     ta.select();
-    try { document.execCommand("copy"); toast("Log kopiert"); }
-    catch(e2){ toast("Kopieren nicht möglich — bitte markieren"); }
+    try { document.execCommand("copy"); toast("Log copied"); }
+    catch(e2){ toast("Copy not possible — please select manually"); }
     ta.remove();
   }
 });
 // Update: die neue Datei ohne Cache holen, Version vergleichen, dann neu laden
 async function checkUpdate(){
-  toast("Suche Update …");
+  toast("Checking for update …");
   try {
     const r = await fetch("index.html?check=" + Date.now(), { cache: "no-store" });
     if (!r.ok) throw new Error("HTTP " + r.status);
     const m = (await r.text()).match(/const BUILD\s*=\s*"([^"]+)"/);
-    if (!m){ toast("Version auf dem Server unbekannt"); return; }
+    if (!m){ toast("Version on server unknown"); return; }
     if (m[1] === BUILD){ toast(`Schon aktuell (${BUILD})`); return; }
     if (confirm(`Neue Version ${m[1]} gefunden (installiert: ${BUILD}). Jetzt laden?`))
       location.replace("./index.html?v=" + Date.now());
   } catch(e){
-    toast("Kein Update-Check möglich (keine Verbindung?)");
+    toast("Update check not possible (no connection?)");
   }
 }
 $("#actUpdate").addEventListener("click", checkUpdate);
