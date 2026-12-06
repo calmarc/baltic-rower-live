@@ -56,6 +56,8 @@ Pace, power and distance therefore roughly agree (rule of thumb, no calibration)
 
 ## Getting started
 
+Easiest way to install (Android or desktop Chrome): the install page, [install/](install/), with the install steps. The app itself is at the same address without `install/`.
+
 Web Bluetooth needs **HTTPS** (or `localhost`). Three ways:
 
 ### 1. GitHub Pages (recommended, real HTTPS)
