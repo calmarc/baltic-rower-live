@@ -1,5 +1,10 @@
 # Baltic Rower — Live
 
+**Install on your phone:** scan the code, or open
+**[calmarc.github.io/baltic-rower-live/install/](https://calmarc.github.io/baltic-rower-live/install/)**
+
+<p align="center"><a href="https://calmarc.github.io/baltic-rower-live/install/"><img src="install/qr.svg" alt="QR code to the install page" width="220"></a></p>
+
 Large live display for the **cardiostrong Baltic Rower Pro** (console `ICONSOLE+…`).
 Runs in the browser on Android (Chrome) over Bluetooth LE — no app, no app store.
 
