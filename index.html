@@ -171,6 +171,7 @@
     align-items:center;justify-content:center;gap:2.2vh;padding:24px;text-align:center;
     background:radial-gradient(120% 90% at 50% 0%,#0f1a26 0%,#070b10 62%)}
   #gate.hide{display:none}
+  body.modi #gear, body.modi #quitBtn{display:none!important}
   .brand{font-size:clamp(10px,1.7vh,14px);letter-spacing:.42em;color:var(--dim);font-weight:700;text-transform:uppercase}
   #gate h1{margin:0;font-size:clamp(30px,7vh,64px);font-weight:750;letter-spacing:-.03em}
   #gate .sub{margin:0;max-width:34ch;color:var(--muted);font-size:clamp(12px,2.1vh,17px);line-height:1.5}
@@ -278,7 +279,7 @@
 </div>
 
 <button id="gear" aria-label="Menü">⚙</button>
-<button id="quitBtn" aria-label="Trennen" title="Verbindung trennen">⏻</button>
+<button id="quitBtn" aria-label="Modi" title="Modi &amp; Start">☰</button>
 
 <div id="gate">
   <div class="brand">cardiostrong · Baltic Rower Pro</div>
@@ -290,6 +291,8 @@
     <div class="ivBox" data-ivs></div>
   </div>
   <button id="connect">Verbinden</button>
+  <button class="btn primary" id="gateBack" style="display:none;padding:12px 36px;font-size:15px">Zurück zu den Werten</button>
+  <button class="link" id="gateDisconnect" style="display:none">Verbindung trennen</button>
   <p class="err" id="errBox"></p>
   <p class="hint" id="autoMsg" style="display:none;color:var(--split)"></p>
   <div class="row" style="justify-content:center">
@@ -380,7 +383,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.32";
+const BUILD       = "v.33";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Intervall-Presets: work/rest in Sekunden, rounds = Anzahl Runden
@@ -825,6 +828,7 @@ function render(){
   else if (fresh)   { dot.className = "dot live"; st.textContent = "live"; }
   else if (S.lastFrame && t - S.lastFrame > 10000){ dot.className = "dot lost"; st.textContent = "keine Daten"; }   // Verbindung weg?
   else              { dot.className = "dot stale"; st.textContent = "warte"; }
+  syncGate();
 }
 
 function setUnit(id, val, unit){
@@ -1922,7 +1926,22 @@ $("#diagBtn").addEventListener("click", openSheet);
 $("#demoBtn").addEventListener("click", () => { location.search = "?demo=1"; });
 $("#sheetClose").addEventListener("click", closeSheet);
 $("#gear").addEventListener("click", openSheet);
+// Modi-Seite über den Werten öffnen / zurück – ohne zu trennen
+function syncGate(){
+  const c = !!S.connected;
+  document.body.classList.toggle("modi", c && !$("#gate").classList.contains("hide"));
+  for (const id of ["connect","connectPick","connectAny"]) $("#"+id).style.display = c ? "none" : "";
+  $("#gateBack").style.display = c ? "" : "none";
+  $("#gateDisconnect").style.display = c ? "" : "none";
+}
 $("#quitBtn").addEventListener("click", () => {
+  $("#gate").classList.remove("hide");
+  syncGate();
+});
+$("#gateBack").addEventListener("click", () => {
+  if (S.connected) $("#gate").classList.add("hide");
+});
+$("#gateDisconnect").addEventListener("click", () => {
   autoOff = true; autoGen++;
   if (autoAbort){ try { autoAbort.abort(); } catch(e){} }
   cleanup(); onDisconnected(); setAutoMsg("");
