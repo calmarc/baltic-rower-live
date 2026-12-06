@@ -1,43 +1,42 @@
 # Baltic Rower — Live
 
-Grosse Live-Anzeige für die **cardiostrong Baltic Rower Pro** (Konsole `ICONSOLE+…`).
-Läuft im Browser auf Android (Chrome) über Bluetooth LE — keine App, kein App-Store.
+Large live display for the **cardiostrong Baltic Rower Pro** (console `ICONSOLE+…`).
+Runs in the browser on Android (Chrome) over Bluetooth LE — no app, no app store.
 
-![Vorschau der Live-Anzeige](preview.png)
+![Live display preview](preview.png)
 
-*(Vorschau mit Fantasiewerten — `?demo=1`)*
+*(Preview with dummy values — `?demo=1`)*
 
-## Was es anzeigt
+## What it shows
 
-Layout: oben **drei Blöcke** — Split, Schlagzahl, Distanz — darunter **Zeit** und **Puls** gross,
-ganz unten das Diagramm.
+Layout: at the top **three blocks** — split, stroke rate, distance — below them **time** and **heart rate** in large type,
+and the chart at the very bottom.
 
-| Feld | Quelle (FTMS Rower Data) |
+| Field | Source (FTMS Rower Data) |
 |---|---|
-| **Split /500 m** | Instantaneous Pace, über die letzten 6 s gemittelt (Geschwindigkeit gemittelt); Ø-Split darunter |
-| **Schlagzahl (spm)** | Stroke Rate (Rohwert ÷ 2); darunter Meter pro Zug |
-| **Distanz** | Total Distance, mit Ziel als „x / Ziel“, Fortschrittsbalken, Restmeter und Prognose („ca. m:ss“) |
-| **Zeit** | Elapsed Time; darunter die aktive Zeit (Pausen über 4 s ohne Zug fallen raus) |
-| **Puls** | Heart Rate — nur mit Brustgurt. Zonen: feste Grenzen 120/150, oder 70 %/85 % von Max-Puls (siehe *Pulszonen*) |
-| **Zeit** | Elapsed Time der Konsole, sonst App-Uhr ab dem ersten Zug; darunter die aktive Zeit (Pausen über 4 s ohne Zug fallen raus). Im Intervall oder Zeit-Ziel zeigt sie stattdessen Phase bzw. Restzeit |
-| **Distanz-Ziel** | siehe *Modi* |
-| Diagramm | Split (grün, oben = schneller) und Schlagzahl (gelb) der letzten 3 min, Lücken bei Pausen |
+| **Split /500 m** | Instantaneous pace, averaged over the last 6 s (speed averaged); average split below |
+| **Stroke rate (spm)** | Stroke rate (raw value ÷ 2); meters per stroke below |
+| **Distance** | Total distance, with the goal as “x / goal”, progress bar, remaining meters and forecast (“approx. m:ss”) |
+| **Time** | Elapsed time from the first stroke (app clock); active time below (pauses over 4 s without a stroke are excluded). In an interval or time goal it shows the phase or time left instead |
+| **Heart rate** | Heart rate — only with a chest strap. Zones: fixed limits 120/150, or 70 %/85 % of max HR (see *HR zones*) |
+| **Distance goal** | see *Modes* |
+| Chart | Split (green, top = faster) and stroke rate (yellow) of the last 3 min, gaps during pauses |
 
-Die Leistung (Watt) wird **nicht** mehr angezeigt: die Konsole rechnet sie nur aus dem Tempo
-und berücksichtigt den Widerstand nicht. Sie wird aber im Verlauf mitgespeichert.
-Der Widerstand wird nicht mehr angezeigt, weil die Konsole keinen verlässlichen Wert liefert.
+Power (watts) is **no longer** shown: the console only calculates it from the pace
+and does not take the resistance into account. It is still saved in the history.
+Resistance is no longer shown either, because the console does not provide a reliable value.
 
-Technik: **Web Bluetooth** + Standard **FTMS** (`0x1826`), Characteristic **Rower Data `0x2AD1`**
-(fallback: *Indoor Bike Data* `0x2AD2`). Zusätzlich ist das Hersteller-Protokoll im Service
-`0xFFF0` (iConsole+) als Diagnose-Werkzeug eingebaut.
+Technology: **Web Bluetooth** + standard **FTMS** (`0x1826`), characteristic **Rower Data `0x2AD1`**
+(fallback: *Indoor Bike Data* `0x2AD2`). The manufacturer protocol on service
+`0xFFF0` (iConsole+) is also built in as a diagnostic tool.
 
-Die Konsole (`ICONSOLE+0211`) liefert einen vollständigen FTMS-Rower-Datenstrom inklusive
-Control Point (`2AD9`). Die App fordert beim Verbinden automatisch *Request Control* +
-*Start/Resume* an. Ein Programm an der Konsole starten genügt aber auch.
+The console (`ICONSOLE+0211`) provides a complete FTMS rower data stream including the
+control point (`2AD9`). When connecting, the app automatically requests *Request Control* +
+*Start/Resume*. Starting a program on the console is also enough.
 
-### Frame-Format (verifiziert an echten Daten)
+### Frame format (verified against real data)
 
-Ein `2AD1`-Frame ist 27 Bytes lang, Flags `FE 0B` (= `0x0BFE`). Beispiel:
+A `2AD1` frame is 27 bytes long, flags `FE 0B` (= `0x0BFE`). Example:
 
 ```
 fe 0b 2c 10 00 00 45 00 00 d5 00 00 00 25 00 00 00 01 00 05 00 00 00 00 00 56 00
@@ -49,142 +48,142 @@ fe 0b 2c 10 00 00 45 00 00 d5 00 00 00 25 00 00 00 01 00 05 00 00 00 00 00 56 00
       │     │            │         └ power = 37 W
       │     │            └ pace = 213 s/500 m  (= 3:33)
       │     └ distance = 69 m
-      └ stroke rate = 0x2c/2 = 22 spm, danach Stroke Count = 16
+      └ stroke rate = 0x2c/2 = 22 spm, followed by stroke count = 16
 ```
 
-Gegenprobe: Pace 213 s/500 m → 2,35 m/s → `2,8 · v³ ≈ 36 W`, gemessen wurden 37 W.
-Pace, Power und Distanz passen also ungefähr zusammen (Faustregel, keine Kalibrierung).
+Cross-check: pace 213 s/500 m → 2.35 m/s → `2.8 · v³ ≈ 36 W`, measured was 37 W.
+Pace, power and distance therefore roughly agree (rule of thumb, no calibration).
 
-## Starten
+## Getting started
 
-Web Bluetooth braucht **HTTPS** (oder `localhost`). Drei Wege:
+Web Bluetooth needs **HTTPS** (or `localhost`). Three ways:
 
-### 1. GitHub Pages (empfohlen, echtes HTTPS)
+### 1. GitHub Pages (recommended, real HTTPS)
 
-Repo pushen, Pages auf den Branch stellen — fertig. Aktuelle Adresse:
+Push the repo, set Pages to the branch — done. Current address:
 `https://calmarc.github.io/baltic-rower-live/`.
 
-### 2. Lokal mit HTTPS
+### 2. Locally with HTTPS
 
 ```bash
 python3 serve.py
 # → https://<LAN-IP>:8443/
 ```
 
-Am Natel die Zertifikatswarnung einmal bestätigen (*Erweitert → Weiter*).
-Das Zertifikat ist selbstsigniert und liegt in `.cert/`.
+On the phone, confirm the certificate warning once (*Advanced → Proceed*).
+The certificate is self-signed and lives in `.cert/`.
 
-### 3. Lokal ohne HTTPS (Chrome-Flag)
+### 3. Locally without HTTPS (Chrome flag)
 
 ```bash
 python3 serve.py --http          # http://<LAN-IP>:8000
 ```
 
-Dann in Chrome am Natel `chrome://flags/#unsafely-treat-insecure-origin-as-secure`
-öffnen, `http://<LAN-IP>:8000` eintragen, Chrome neu starten.
+Then open `chrome://flags/#unsafely-treat-insecure-origin-as-secure` in Chrome on the phone,
+enter `http://<LAN-IP>:8000`, and restart Chrome.
 
-Variante ohne WLAN: Natel per USB, `adb reverse tcp:8000 tcp:8000`,
-dann `http://localhost:8000` öffnen.
+Variant without Wi-Fi: phone via USB, `adb reverse tcp:8000 tcp:8000`,
+then open `http://localhost:8000`.
 
-## Bedienung
+## Usage
 
-1. Konsole einschalten.
-2. Seite öffnen. Auf dem Startbildschirm stellst du den **Modus** ein (siehe unten), optional
-   **Max-Puls** oder **Alter** für die Pulszonen und einen **Ziel-Split** für den Pacer.
-3. **Verbinden** tippen. Ist die Konsole schon bekannt, verbindet die App direkt, ohne
-   Gerätedialog. Sonst erscheint die Auswahl einmalig (`ICONSOLE+…`). Ist die Konsole gerade
-   nicht erreichbar, sucht die App im Hintergrund weiter.
-4. Losrudern.
-5. **Modi umschalten, ohne zu trennen:** ☰ oben links auf der Werteseite öffnet die Modi-Seite. Auswahl wirkt sofort; „Fertig“ (unten, immer sichtbar) bringt dich zurück
-   zu den Werten, „Verbindung trennen“ beendet die Verbindung.
-6. Zahnrad ⚙ oben rechts (links neben „Status“): Diagnose, Vollbild, Verlauf, Signalton testen.
+1. Switch on the console.
+2. Open the page. On the start screen, set the **mode** (see below), optionally
+   **max HR** or **age** for the HR zones and a **target split** for the pacer.
+3. Tap **Connect**. If the console is already known, the app connects directly, without the
+   device dialog. Otherwise the selection appears once (`ICONSOLE+…`). If the console is
+   currently out of reach, the app keeps searching in the background.
+4. Start rowing.
+5. **Switch modes without disconnecting:** ☰ at the top left of the values page opens the modes page. Changes apply immediately; “Done” (at the bottom, always visible) takes you back
+   to the values, “Disconnect” ends the connection.
+6. Gear ⚙ at the top right (next to “Status”): diagnostics, full screen, history, test the beep.
 
-![Modi-Seite mit Tabata, Ziel-Split und Pulszonen](docs/modi.png)
+![Modes page with Tabata, target split and HR zones](docs/modi.png)
 
-### Modi
+### Modes
 
-Die **Hauptmodi** Distanz-Ziel, Intervall, Zeit-Ziel und Schlagzahl-Ziel schließen sich gegenseitig
-aus: Es ist immer höchstens einer aktiv, „Aus“ ist dann rot. Die **Zusatzoptionen** Pacer und
-Pulszonen lassen sich mit jedem Hauptmodus kombinieren.
+The **main modes** distance goal, interval, time goal and stroke-rate target are mutually exclusive:
+at most one is active at a time, and “Off” is then red. The **add-ons** pacer and
+HR zones can be combined with any main mode.
 
-Der aktive Modus steht oben links neben ☰, z. B. „500 m“ oder „Tabata 20/10 ×8“.
-Zeit-Ziel und Intervall starten mit dem ersten Zug, nicht schon beim Auswählen.
+The active mode is shown at the top left next to ☰, e.g. “500 m” or “Tabata 20/10 ×8”.
+Time goal and interval start with the first stroke, not when you select them.
 
-| Modus | Was passiert |
+| Mode | What happens |
 |---|---|
-| **Distanz-Ziel** | Schnellwahl 100, 200, 400, 500, 1000, 2000, 3000, 5000 m oder „Aus“. Im Distanz-Fenster (Tippen auf die Distanz-Kachel) feinstufig in 50-m-Schritten. Restmeter, Prognose („Ziel in ca. m:ss“), Fortschrittsbalken. Beim Erreichen: Signalton, und die Distanz-Kachel blinkt rot. |
-| **Zeit-Ziel** | 10, 20, 30 oder 60 min. Die Zeit-Kachel zeigt die Restzeit, Ticks bei 3-2-1, Signalton am Ende. |
-| **Schlagzahl-Ziel** | 18–28 spm oder „Aus“. Die Schlagzahl-Anzeige ist grün im Bereich ±2 spm um das Ziel, rot außerhalb. Beim Verlassen des Bereichs ein Signalton (höchstens alle 8 s). |
-| **Intervall** | Voreinstellungen: Tabata 20/10 ×8, 30/30 ×10, 15/15 ×12, Sprint 10/50 ×6, 1/1 min ×8, 4/2 min ×4. Oder **Eigen**: Arbeit und Pause in Sekunden, Runden, Warm-up und Cool-down in Minuten. Vor dem ersten Intervall 10 s „Bereit“. Die letzte Pause entfällt, der Timer endet nach der letzten Arbeitsphase. Ticks bei 3-2-1 vor jedem Phasenwechsel, Signalton beim Wechsel. Der Countdown startet beim ersten Zug. |
-| **Pacer** (Zusatz) | Ziel-Split eingeben (z. B. `2:00`). Der Split wird grün, wenn du schneller bist, sonst rot. Darunter steht der Abstand zum Ziel-Tempo, z. B. „+12 m voraus“. |
-| **500-m-Splits** | Automatisch bei jedem 500-m-Stück: kurzer Hinweis mit Split. Im Verlauf steht die Liste mit Split und Schlagzahl. |
+| **Distance goal** | Quick picks 100, 200, 400, 500, 1000, 2000, 3000, 5000 m, or “Off”. In the distance window (tap the distance tile) fine-tune in 50 m steps. Remaining meters, forecast (“finish in ~ m:ss”), progress bar. On reaching it: beep, and the distance tile flashes red. |
+| **Time goal** | 10, 20, 30 or 60 min. The time tile shows the time left, ticks at 3-2-1, beep at the end. |
+| **Stroke-rate target** | 18–28 spm, or “Off”. The stroke-rate display is green within ±2 spm of the target, red outside it. When leaving the range, a beep (at most every 8 s). |
+| **Interval** | Presets: Tabata 20/10 ×8, 30/30 ×10, 15/15 ×12, Sprint 10/50 ×6, 1/1 min ×8, 4/2 min ×4. Or **Custom**: work and rest in seconds, rounds, warm-up and cool-down in minutes. 10 s “Ready” before the first interval. The last rest is skipped, the timer ends after the last work phase. Ticks at 3-2-1 before each phase change, beep at each change. The countdown starts with the first stroke. |
+| **Pacer** (add-on) | Enter a target split (e.g. `2:00`). The split turns green when you are faster, otherwise red. Below it is the distance to the target pace, e.g. “+12 m ahead”. |
+| **500 m splits** | Automatic at every 500 m: a short notice with the split. The history lists the splits and stroke rates. |
 
-Die Intervall-Farben in der Zeit-Kachel: Arbeit rot, Pause blau, Bereit und Warm-up gelb.
+The interval colours in the time tile: work red, rest blue, ready and warm-up yellow.
 
-### Zeit-Reset
+### Time reset
 
-Ein Tipp auf die Zeit-Kachel setzt Zeit, Distanz, Züge, Split, Ø-Split, Diagramme und das
-Intervall zurück. Das Distanz-Ziel bleibt eingestellt. Die bisherige Fahrt wird im Verlauf
-gespeichert. Ist sie kürzer als 60 s, wird sie verworfen.
+A tap on the time tile resets time, distance, strokes, split, average split, charts and the
+interval. The distance goal stays set. The ride so far is saved in the history.
+If it is shorter than 60 s, it is discarded.
 
-### Pulszonen
+### HR zones
 
-Ohne Eingabe gelten feste Grenzen: unter 120 grün, 120–150 gelb, darüber rot. Mit **Max-Puls**
-(oder **Alter**, dann Max-Puls = 220 − Alter) liegen die Grenzen bei 70 % und 85 % von Max-Puls.
-Die Zonenzeiten stehen in der Zusammenfassung im Verlauf.
+Without input, fixed limits apply: below 120 green, 120–150 yellow, above that red. With **max HR**
+(or **age**, then max HR = 220 − age) the limits are at 70 % and 85 % of max HR.
+The time in each zone is shown in the summary in the history.
 
-### Verlauf
+### History
 
-- Jede Fahrt wird automatisch gespeichert: alle 2 s Split, Schlagzahl, Watt, Puls und Distanz,
-  die letzten 30 Fahrten.
-- Das Diagramm zeigt Min und Max jeder Linie am Rand und eine Zeitachse.
-- Zusammenfassung: Ø-Split, Ø-Watt, Ø-Puls, Zeit in den Pulszonen und die 500-m-Splits.
-- **Export:** **TCX** für Strava und Garmin Connect, **CSV** für Tabellen.
-- Die Daten liegen nur im Browser dieses Geräts.
+- Every ride is saved automatically: every 2 s split, stroke rate, watts, heart rate and distance,
+  the last 30 rides.
+- The chart shows min and max of each line at the edge, and a time axis.
+- Summary: average split, average watts, average heart rate, time in the HR zones and the 500 m splits.
+- **Export:** **TCX** for Strava and Garmin Connect, **CSV** for spreadsheets.
+- The data stays only in the browser on this device.
 
-### Weiteres
+### More
 
-- **Nach Update suchen** (Diagnose): holt die aktuelle Version ohne Cache und fragt, ob sie
-  geladen werden soll. Die Versionsnummer steht auf dem Startbildschirm (`v.xx`).
-- **Vorschau** (in der Diagnose) und `?demo=1` in der URL zeigen die Anzeige mit Fantasiewerten.
-- Der Ton wird beim ersten Tippen entsperrt (Android verlangt eine Nutzer-Geste). Mit
-  **Piep testen** in der Diagnose prüfst du ihn.
-- Der Bildschirm bleibt via *Wake Lock* an (wenn der Browser es erlaubt).
-- **alle Geräte**: falls die Konsole nicht in der Liste auftaucht. **anderes Gerät**: Dialog
-  erzwingen, auch wenn eine Konsole bekannt ist.
+- **Check for update** (diagnostics): fetches the current version without cache and asks whether
+  to load it. The version number is on the start screen (`v.xx`).
+- **Preview** (in diagnostics) and `?demo=1` in the URL show the display with dummy values.
+- Sound is unlocked on the first tap (Android requires a user gesture). Check it with
+  **Test beep** in diagnostics.
+- The screen stays on via *Wake Lock* (if the browser allows it).
+- **all devices**: if the console does not appear in the list. **other device**: forces the dialog,
+  even if a console is known.
 
-### Vollbild
+### Full screen
 
-Die Seite fordert Vollbild an, außer sie läuft schon als installierte App. Chrome zeigt dabei
-immer den Hinweis „zum Beenden ziehen“. Als Home-Bildschirm-App (Chrome-Menü → „App installieren“)
-erscheint er nicht.
+The page requests full screen, unless it already runs as an installed app. Chrome then always
+shows the hint “swipe to exit”. As a home-screen app (Chrome menu → “Install app”)
+the hint does not appear.
 
-## Wenn keine Daten kommen
+## If no data arrives
 
-Zahnrad → **Diagnose**. Dort steht:
+Gear → **Diagnostics**. It shows:
 
-- ob der FTMS-Service gefunden wurde,
-- welche Characteristics existieren (inkl. Properties),
-- die Roh-Frames als Hex.
+- whether the FTMS service was found,
+- which characteristics exist (including properties),
+- the raw frames as hex.
 
-Typische Fälle:
+Typical cases:
 
-| Symptom | Ursache / Lösung |
+| Symptom | Cause / fix |
 |---|---|
-| Gerät erscheint nicht | Konsole an? Bluetooth an? Standort-Berechtigung für Chrome? „alle Geräte anzeigen“ |
-| Verbindung schlägt fehl | nRF Connect o. ä. **vollständig trennen/schliessen** — die Konsole erlaubt nur **eine** Verbindung gleichzeitig |
-| Verbindung bricht nach 1–2 s ab | Bluetooth am Natel einmal **aus- und wieder einschalten**, dann erneut verbinden. Nach einem abgebrochenen Versuch liefert Android sonst kurzzeitig eine leere Service-Liste aus dem Cache. |
-| „Kein FTMS-Service gefunden“ | Der 16-Bit-UUID-Fehler ist behoben (vorher wurden `0x1826` usw. als Dezimalzahl verglichen). Aktuelle Version steht auf dem Startbildschirm (`v.xx`). |
-| verbunden, aber alles `--` | Konsole sendet nur `0xFFF0` → Abschnitt *Hersteller-Protokoll* → **Notify abonnieren** |
-| Split fehlt, Rest da | Pace ist 0 (Stillstand). Sobald du ziehst, kommt der Wert. |
-| Werte frieren ein | Konsole sendet nur während eines Programms → an der Konsole ein Programm starten bzw. losrudern |
-| Kein Signalton | Handy nicht stumm? Medien-Lautstärke oben? Einmal **Piep testen** tippen (entsperrt den Ton). |
-| Log wird gebraucht | Diagnose → **Log kopieren** |
+| Device does not appear | Console on? Bluetooth on? Location permission for Chrome? “show all devices” |
+| Connection fails | Fully close nRF Connect or similar — the console allows only **one** connection at a time |
+| Connection drops after 1–2 s | Switch Bluetooth on the phone **off and on again**, then reconnect. After a failed attempt, Android otherwise briefly returns an empty service list from the cache. |
+| “No FTMS service found” | The 16-bit UUID bug is fixed (previously `0x1826` etc. were compared as decimal numbers). The current version is on the start screen (`v.xx`). |
+| Connected, but everything `--` | Console only sends `0xFFF0` → section *Manufacturer protocol* → **Subscribe to notify** |
+| Split missing, rest present | Pace is 0 (standing still). It appears as soon as you pull. |
+| Values freeze | Console only sends during a program → start a program on the console or start rowing |
+| No beep | Phone not muted? Media volume up? Tap **Test beep** once (unlocks the sound). |
+| Log needed | Diagnostics → **Copy log** |
 
-## Hersteller-Protokoll (Reverse Engineering)
+## Manufacturer protocol (reverse engineering)
 
-Der Service `0xFFF0` gehört zur iConsole+-Familie. Bekannt aus
-[haraldh/iconsole](https://github.com/haraldh/iconsole) und
+The service `0xFFF0` belongs to the iConsole+ family. Known from
+[haraldh/iconsole](https://github.com/haraldh/iconsole) and
 [gissleh/iconsole-bike-client](https://github.com/gissleh/iconsole-bike-client):
 
 ```
@@ -192,25 +191,25 @@ Request:  f0  a0..a6  01 01  [params…]  checksum(sum)
 Response: f0  b0..b6  01 01  [data…]
 ```
 
-`f0 a0 01 01 92` = Ping. Antwort `b2` enthält Zeit, Speed, RPM, Distanz, kcal,
-Puls, **Watt** und Widerstandsstufe. Die App liest die Stufe aus dem `f0 b2`-Telegramm
-(Byte 18 minus 1) und fragt sie laufend ab, zeigt sie aber nicht mehr an, weil der Wert
-nicht verlässlich ist. Die Diagnose hat zusätzlich Ping-Button und Notify-Abo.
+`f0 a0 01 01 92` = ping. Response `b2` contains time, speed, RPM, distance, kcal,
+heart rate, **watts** and the resistance level. The app reads the level from the `f0 b2` message
+(byte 18 minus 1) and polls it continuously, but no longer shows it, because the value
+is not reliable. Diagnostics also has a ping button and a notify subscription.
 
-## Dateien
+## Files
 
 ```
-index.html            die ganze App (HTML/CSS/JS, keine Abhängigkeiten)
-manifest.webmanifest  Homescreen-Eintrag, Querformat
-icon-192/512.png      Icons
-serve.py              lokaler HTTPS-Server mit selbstsigniertem Zertifikat
-docs/                 Screenshots für dieses README (Modi-Seite)
+index.html            the whole app (HTML/CSS/JS, no dependencies)
+manifest.webmanifest  home-screen entry, landscape
+icon-192/512.png      icons
+serve.py              local HTTPS server with a self-signed certificate
+docs/                 screenshots for this README (modes page)
 ```
 
-## Grenzen
+## Limits
 
-- Web Bluetooth gibt es nur in Chromium-Browsern (Android/Desktop), **nicht** in Safari/iOS.
-- iOS bräuchte eine native App (Swift + CoreBluetooth).
-- Die Watt-Werte der Konsole sind eine Schätzung aus dem Tempo, keine Messung der Zugkraft.
-- Die Distanz beruht auf einem festen Umrechnungsfaktor der Konsole und ist nicht gegen eine Referenzstrecke geeicht.
-- TCX enthält Zeit, Distanz, Puls, Schlagzahl und Watt, aber keine GPS-Daten. Ein Import in Strava oder Garmin Connect ist noch nicht gegengeprüft.
+- Web Bluetooth only exists in Chromium browsers (Android/desktop), **not** in Safari/iOS.
+- iOS would need a native app (Swift + CoreBluetooth).
+- The console's watt values are an estimate from the pace, not a measurement of the pulling force.
+- The distance is based on a fixed conversion factor of the console and is not calibrated against a reference course.
+- TCX contains time, distance, heart rate, stroke rate and watts, but no GPS data. Import into Strava or Garmin Connect has not been verified yet.
