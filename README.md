@@ -102,7 +102,7 @@ then open `http://localhost:8000`.
 
 ### Modes
 
-The **main modes** distance goal, interval and time goal are mutually exclusive: at most one is active
+The **main modes** distance goal, interval, time goal and ghost are mutually exclusive: at most one is active
 at a time, and “Off” is then red. The **add-ons** stroke-rate target, pacer and HR zones can be
 combined with any main mode and with each other.
 
@@ -114,6 +114,7 @@ Time goal and interval start with the first stroke, not when you select them.
 | **Distance goal** | Quick picks 100, 200, 400, 500, 1000, 2000, 3000, 5000 m, or “Off”. In the distance window (tap the distance tile) fine-tune in 50 m steps. Remaining meters, forecast (“finish in ~ m:ss”), progress bar. On reaching it: beep, the distance tile flashes red, and the display freezes on the final values. |
 | **Time goal** | 10, 20, 30 or 60 min. The time tile shows the time left, ticks at 3-2-1, beep at the end; then the display freezes at the goal time. |
 | **Interval** | Presets: Tabata 20/10 ×8, 30/30 ×10, 15/15 ×12, Sprint 10/50 ×6, 1/1 min ×8, 4/2 min ×4. Or **Custom**: work and rest in seconds, rounds, warm-up and cool-down in minutes. 10 s “Ready” before the first interval. The last rest is skipped, the timer ends after the last work phase. Ticks at 3-2-1 before each phase change, beep at each change. The countdown starts with the first stroke. When the interval is done, the display freezes. |
+| **Ghost** (main mode) | Race against an earlier ride from the history: the best distance, or one of the last 8 rides. While you row, the ghost runs along at the same time. Under the distance: “+14 m ahead” (green) or “−9 m behind” (red). The ghost’s distance is interpolated between the points saved every 2 s. The ride being recorded is not offered. |
 | **Stroke-rate target** (add-on) | 18–28 spm, or “Off”. The stroke-rate display is green within ±2 spm of the target, red outside it. When leaving the range, a beep (at most every 8 s). |
 | **Pacer** (add-on) | Enter a target split (e.g. `2:00`, or just `2` for 2:00, `205` for 2:05). The split turns green when you are faster, otherwise red. Below it is the distance to the target pace, e.g. “+12 m ahead”. |
 | **500 m splits** | Automatic at every 500 m: a short notice with the split. The history lists the splits and stroke rates. |

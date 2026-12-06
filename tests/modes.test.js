@@ -121,3 +121,40 @@ test("target split: short inputs are read as minutes and seconds", () => {
   assert.equal(P("16:00"), 0, "above 15:00 is out of range");
   assert.equal(P("2:75"), 0, "seconds above 59 are invalid");
 });
+
+test("ghost is a fourth main mode: picking it turns the others off and back", () => {
+  const full = { goal: 1000, iv: "tabata", tg: 10, spm: 22, ghost: 0 };
+  const g = Modes.selectMode(full, "ghost", 1700000000000);
+  assert.equal(g.ghost, 1700000000000, "ghost ride id is kept");
+  assert.equal(g.goal, 0);
+  assert.equal(g.iv, "off");
+  assert.equal(g.tg, 0);
+  assert.equal(g.spm, 22, "stroke-rate target stays on as an add-on");
+  const back = Modes.selectMode(g, "goal", 500);
+  assert.equal(back.ghost, 0, "picking a distance goal turns the ghost off");
+  assert.equal(Modes.selectMode(g, "ghost", 0).ghost, 0, "ghost off clears only the ghost");
+});
+
+test("at most one main mode, ghost included, after any sequence of picks", () => {
+  const options = [["goal", 500], ["iv", "tabata"], ["tg", 10], ["ghost", 42], ["ghost", 0]];
+  for (const a of options) for (const b of options) for (const c of options){
+    let state = { goal: 0, iv: "off", tg: 0, spm: 0, ghost: 0 };
+    for (const [kind, value] of [a, b, c]){
+      state = Modes.selectMode(state, kind, value);
+      const on = ["goal", "iv", "tg", "ghost"].filter(k => Modes.isOn(k, state[k]));
+      assert.ok(on.length <= 1, `more than one main mode on: ${JSON.stringify(state)}`);
+    }
+  }
+});
+
+test("ghost distance: linear between the stored points, 0 at the start, last value at the end", () => {
+  // [t, split, watts, hr, dist, spm], every 2 s
+  const pts = [[2, 120, 0, 0, 4, 20], [4, 120, 0, 0, 10, 20], [6, 120, 0, 0, 20, 20]];
+  assert.equal(Modes.ghostAt(pts, 0), 0);
+  assert.equal(Modes.ghostAt(pts, 1), 2, "halfway from (0,0) to (2,4)");
+  assert.equal(Modes.ghostAt(pts, 2), 4);
+  assert.equal(Modes.ghostAt(pts, 3), 7, "between (2,4) and (4,10)");
+  assert.equal(Modes.ghostAt(pts, 6), 20);
+  assert.equal(Modes.ghostAt(pts, 60), 20, "after the ghost ride ended it stays at its last distance");
+  assert.equal(Modes.ghostAt([], 10), 0, "no data means 0 m");
+});

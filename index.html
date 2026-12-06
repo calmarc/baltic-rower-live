@@ -134,6 +134,9 @@
   #splitHero .big{font-size:clamp(40px,min(26vh,16.5vw),170px)}   /* passt auch auf schmale Displays */
   #splitHero .frac{opacity:.9;font-size:clamp(22px,6.5vh,46px);font-weight:750}   /* tenths readable, fits the column */
   .hero.dim .big,.hero.dim .frac{color:var(--dim);opacity:.5}
+  #vGhost:empty{display:none}
+  .hero.ghAhead .big,.hero.ghAhead #vGhost{color:var(--ok)}
+  .hero.ghBehind .big,.hero.ghBehind #vGhost{color:var(--bad)}
   #distHero .big{color:var(--fg);font-size:clamp(40px,min(15vh,10vw),96px)}
   #distHero .frac{font-size:clamp(20px,6vh,44px)}
   .hero .unit{color:var(--muted)}
@@ -303,6 +306,7 @@
     <div class="cap" id="vDistCap">Distance</div>
     <div class="num"><span class="big" id="vDistBig">0</span><span class="frac" id="vDistFrac"></span></div>
     <div class="sub" id="vDistSub"></div>
+    <div class="sub" id="vGhost"></div>
     <span class="bar" id="goalBar"><i id="goalFill"></i></span>
     <div class="unit">m</div>
   </div>
@@ -348,6 +352,9 @@
           </section>
           <section class="mSec main">
             <div class="ivBox" data-tgs></div>
+          </section>
+          <section class="mSec main">
+            <div class="ivBox" data-ghosts></div>
           </section>
         </div>
       </div>
@@ -465,8 +472,8 @@
 
 /* ---- modes-core: pure mode logic, tested in tests/modes.test.js ---- */
 const Modes = (() => {
-  const OFF = { goal: 0, iv: "off", tg: 0, spm: 0 };        // off values per mode
-  const MAIN = ["goal", "iv", "tg"];                         // exclusive main modes; spm is an add-on
+  const OFF = { goal: 0, iv: "off", tg: 0, spm: 0, ghost: 0 };   // off values per mode
+  const MAIN = ["goal", "iv", "tg", "ghost"];                   // exclusive main modes; spm is an add-on
   const isOn = (kind, v) => kind === "iv" ? v !== "off" : Number(v) > 0;
   // Pick one main mode: it replaces every other main mode. The stroke-rate target (spm) is an
   // add-on and stays as it is. Picking "off" clears only that mode.
@@ -512,7 +519,21 @@ const Modes = (() => {
     else if (/^\d+$/.test(t)) sec = Number(t);
     return sec >= 60 && sec <= 900 ? sec : 0;
   }
-  return { OFF, isOn, selectMode, ivPlan, ivState, parsePace };
+  // Ghost: distance an earlier ride had covered after t seconds. pts = [t, split, watts, hr, dist, spm]
+  // every 2 s; linear between the points, the ride starts at 0 m, and after its end it stays at its last distance.
+  function ghostAt(pts, t){
+    if (!pts || !pts.length || !(t > 0)) return 0;
+    let pt = 0, pd = 0;
+    for (const p of pts){
+      if (p[0] >= t){
+        const span = p[0] - pt;
+        return span > 0 ? pd + (p[4] - pd) * (t - pt) / span : p[4];
+      }
+      pt = p[0]; pd = p[4];
+    }
+    return pd;
+  }
+  return { OFF, isOn, selectMode, ivPlan, ivState, parsePace, ghostAt };
 })();
 /* ---- /modes-core ---- */
 
@@ -526,7 +547,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.51";
+const BUILD       = "v.52";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Interval presets: work/rest in seconds, rounds = number of rounds
@@ -601,6 +622,10 @@ const TG_PRESETS = [0, 10, 20, 30, 60];
 try { S.tgoal = (Number(localStorage.getItem(TG_KEY)) || 0) * 60; } catch(e){ S.tgoal = 0; }
 try { S.spmGoal = Number(localStorage.getItem(SPM_KEY)) || 0; } catch(e){ S.spmGoal = 0; }
 try { S.pace = Number(localStorage.getItem(PACE_KEY)) || 0; } catch(e){ S.pace = 0; }
+// Ghost: id of the earlier ride to race against (0 = off); S.ghost is looked up in the history below
+const GHOST_KEY = "rower.ghost.v1";
+try { S.ghostId = Number(localStorage.getItem(GHOST_KEY)) || 0; } catch(e){ S.ghostId = 0; }
+S.ghost = null;
 try { S.ivCustom = JSON.parse(localStorage.getItem(IV_CUSTOM_KEY)) || null; } catch(e){ S.ivCustom = null; }
 S.ivCustom = S.ivCustom || { work: 30, rest: 30, rounds: 5, warm: 0, cool: 0 };
 
@@ -702,10 +727,14 @@ function buildGoalBox(el){
 // All main modes go through here: Modes.selectMode decides what is on, this applies it
 function applyMode(kind, value){
   S.frozen = null; S.frozenShown = false;   // a new choice starts a fresh run
-  const cur = { goal: S.goal, iv: S.ivKey, tg: Math.round(S.tgoal / 60), spm: S.spmGoal };
+  const cur = { goal: S.goal, iv: S.ivKey, tg: Math.round(S.tgoal / 60), spm: S.spmGoal, ghost: S.ghostId };
   const v = kind === "goal" ? normGoal(value) : kind === "iv" ? value : (Number(value) || 0);
   const nx = Modes.selectMode(cur, kind, v);
   S.goal = nx.goal; S.ivKey = nx.iv; S.tgoal = nx.tg * 60; S.spmGoal = nx.spm;
+  if (nx.ghost !== cur.ghost || kind === "ghost"){
+    S.ghostId = nx.ghost;
+    S.ghost = nx.ghost ? loadSess().find(s => s.id === nx.ghost) || null : null;
+  }
   // Changing the goal mid-ride must not beep right away: a goal already passed stays "reached"
   S.goalReached = S.goal > 0 && S.distance >= S.goal;
   if (nx.iv !== cur.iv || kind === "iv"){ S.ivStart = 0; ivLast = -1; ivTick = -1; }
@@ -716,8 +745,9 @@ function applyMode(kind, value){
     localStorage.setItem(IV_KEY, S.ivKey);
     localStorage.setItem(TG_KEY, String(nx.tg));
     localStorage.setItem(SPM_KEY, String(S.spmGoal));
+    localStorage.setItem(GHOST_KEY, String(S.ghostId));
   } catch(e){}
-  updateGoalUI(); updateIvUI(); updateTgUI(); updateSpmUI(); render();
+  updateGoalUI(); updateIvUI(); updateTgUI(); updateSpmUI(); updateGhostUI(); render();
 }
 function setGoal(v){ applyMode("goal", v); }
 
@@ -1044,6 +1074,14 @@ function render(){
       ? `${(S.distance / S.strokes).toFixed(1)} m per stroke · ${S.strokes} strokes` : "Tap: set distance goal");
     $("#goalBar").style.display = "none";
   }
+  // Ghost: distance against the earlier ride at the same time. Green = ahead, red = behind.
+  const gd = S.ghost ? S.distance - Modes.ghostAt(S.ghost.pts, S.elapsed) : null;
+  const gdR = gd === null ? 0 : Math.round(gd);
+  distHero.classList.toggle("ghAhead", gdR > 0);
+  distHero.classList.toggle("ghBehind", gdR < 0);
+  setText("vGhost", gd === null ? ""
+    : S.elapsed <= 0 ? `Ghost ${fmtNum(S.ghost.dist)} m`
+    : gdR >= 0 ? `+${fmtNum(gdR)} m ahead` : `−${fmtNum(-gdR)} m behind`);
 
   // Tiles
   // HR zones: below the zone-2 limit green, up to the zone-3 limit yellow, above that red
@@ -1912,6 +1950,7 @@ function sessSave(){
   while (list.length > 30) list.shift();
   try { localStorage.setItem(SESS_KEY, JSON.stringify(list)); }
   catch(e){ logLine("History could not be saved"); }
+  updateGhostUI();                                   // the ghost picker lists the saved rides
 }
 window.addEventListener("pagehide", sessSave);
 
@@ -2130,6 +2169,7 @@ function updateModeTag(){
   if (c.work) parts.push(S.ivKey === "custom" ? `Custom ${c.work}/${c.rest} s ×${c.rounds}` : c.label);
   else if (S.goal) parts.push(`${S.goal} m`);
   else if (S.tgoal) parts.push(`${Math.round(S.tgoal / 60)} min`);
+  if (S.ghost) parts.push(`Ghost ${fmtNum(S.ghost.dist)} m`);
   if (S.spmGoal) parts.push(`${S.spmGoal} spm`);
   if (S.pace) parts.push(`Pace ${fmtSplit(S.pace)[0]}`);
   const txt = parts.join(" · ");
@@ -2190,6 +2230,50 @@ document.addEventListener("click", ev => {
   setTimeGoal(Number(b.dataset.tg));
 });
 updateTgUI();
+
+// Ghost (main mode): race against an earlier ride from the history. The list shows the best ride and
+// the last 8 rides (not the one being recorded now); it is rebuilt only when the list changes.
+function ghostPicks(){
+  const list = loadSess().filter(s => s.pts && s.pts.length >= 2 && !(sess && s.id === sess.id));
+  const recent = list.slice().reverse().slice(0, 8);
+  const best = list.reduce((b, s) => (!b || s.dist > b.dist) ? s : b, null);
+  const out = best && !recent.includes(best) ? [best, ...recent] : recent;
+  return { out, best };
+}
+function updateGhostUI(){
+  const el = document.querySelector("[data-ghosts]");
+  if (el){
+    const { out, best } = ghostPicks();
+    const key = out.map(s => s.id).join(",");
+    if (el.dataset.key !== key){
+      el.dataset.key = key;
+      el.innerHTML = `<h3 class="mLbl">Ghost · race an earlier ride</h3><div class="chips">` +
+        `<button type="button" class="chip offChip" data-ghost="0" aria-pressed="false">Off</button>` +
+        out.map(s => {
+          const tag = s === best ? "Best" : fmtSessDate(s.id);
+          return `<button type="button" class="chip" data-ghost="${s.id}" aria-pressed="false">${tag} · ${fmtNum(s.dist)} m</button>`;
+        }).join("") +
+        `</div>` + (out.length ? "" : `<p class="kv">No earlier rides yet.</p>`);
+    }
+  }
+  document.querySelectorAll("[data-ghost]").forEach(b => {
+    const on = Number(b.dataset.ghost) === S.ghostId;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-ghost]");
+  if (!b) return;
+  ensureAudio();
+  applyMode("ghost", Number(b.dataset.ghost));
+});
+// the chosen ride may have left the history (only the last 30 are kept)
+if (S.ghostId){
+  S.ghost = loadSess().find(s => s.id === S.ghostId) || null;
+  if (!S.ghost){ S.ghostId = 0; try { localStorage.setItem(GHOST_KEY, "0"); } catch(e){} }
+}
+updateGhostUI();
 
 // Stroke-rate target: band ±2 spm around the target, display green/red, beep when leaving
 function setSpmGoal(v){ applyMode("spm", v); }
