@@ -117,6 +117,7 @@ Time goal and interval start with the first stroke, not when you select them.
 | **Ghost** (main mode) | Race against an earlier ride from the history: the best distance, or one of the last 8 rides. While you row, the ghost runs along at the same time. Under the distance: “+14 m ahead” (green) or “−9 m behind” (red). The ghost’s distance is interpolated between the points saved every 2 s. The ride being recorded is not offered. |
 | **Stroke-rate target** (add-on) | 18–28 spm, or “Off”. The stroke-rate display is green within ±2 spm of the target, red outside it. When leaving the range, a beep (at most every 8 s). |
 | **Pacer** (add-on) | Enter a target split (e.g. `2:00`, or just `2` for 2:00, `205` for 2:05). The split turns green when you are faster, otherwise red. Below it is the distance to the target pace, e.g. “+12 m ahead”. |
+| **HR zone alarm** (add-on) | Choose zone 1, 2 or 3 (limits as under *HR zones*). When the heart rate leaves that zone, a beep (at most every 8 s) and a red frame around the heart-rate tile. Off by default. |
 | **500 m splits** | Automatic at every 500 m: a short notice with the split. The history lists the splits and stroke rates. |
 
 The interval colours in the time tile: work red, rest blue, ready and warm-up yellow.

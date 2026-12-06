@@ -154,6 +154,7 @@
   .tile{background:var(--panel);border:1px solid var(--line-soft);border-radius:clamp(8px,1.2vmin,12px);
     padding:clamp(5px,1.1vmin,12px) clamp(7px,1.4vmin,14px);display:flex;flex-direction:column;gap:.15vh;min-width:0}
   .tile .lbl{font-size:clamp(10px,1.8vh,15px);letter-spacing:.13em;text-transform:uppercase;color:var(--dim);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #tHr.hrOut{box-shadow:inset 0 0 0 3px var(--bad)}
   .tile .val{font-size:clamp(26px,8.6vh,68px);font-weight:700;line-height:1.02;white-space:nowrap}
   .tile .val small{font-size:.55em;font-weight:600;color:var(--muted);margin-left:.15em}
   #tHr .val{color:var(--hr)}
@@ -378,6 +379,11 @@
             </div>
             <span class="kv" id="hfInfo"></span>
           </section>
+          <section class="mSec add">
+            <h3 class="mLbl">HR zone alarm</h3>
+            <div class="ivBox" data-hrzs></div>
+            <span class="kv">Beep when the heart rate leaves the zone</span>
+          </section>
         </div>
       </div>
       <p class="hint" id="buildTag" style="font-size:11px;opacity:.7"></p>
@@ -547,7 +553,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.52";
+const BUILD       = "v.53";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Interval presets: work/rest in seconds, rounds = number of rounds
@@ -956,6 +962,10 @@ function smoothSplit(){
 // HR zones: 70 % / 85 % of max HR; without max HR fixed limits 120/150
 const HF_KEY = "rower.hfmax.v1";
 try { S.hfmax = Number(localStorage.getItem(HF_KEY)) || 0; } catch(e){ S.hfmax = 0; }
+// HR zone alarm (add-on): beep when the heart rate leaves the chosen zone, 0 = off
+const HRZ_KEY = "rower.hrzone.v1";
+try { S.hrZone = Number(localStorage.getItem(HRZ_KEY)) || 0; } catch(e){ S.hrZone = 0; }
+S.hrOut = false; S.hrBeepT = 0;
 function zoneBounds(){
   return S.hfmax ? [Math.round(S.hfmax * 0.7), Math.round(S.hfmax * 0.85)] : [120, 150];
 }
@@ -1092,6 +1102,11 @@ function render(){
   if ($("#vHr").dataset.v !== hrHtml){ $("#vHr").dataset.v = hrHtml; $("#vHr").innerHTML = hrHtml; }
   $("#vHr").style.color = zone == null ? "" : zone === 1 ? "#34d399" : zone === 2 ? "#fbbf24" : "#f87171";
   setText("vHrLbl", zone ? `HR · Zone ${zone}` : "HR");
+  // HR zone alarm: beep once when leaving the chosen zone (at most every 8 s)
+  const hrOut = !!S.hrZone && zone != null && zone !== S.hrZone;
+  $("#tHr").classList.toggle("hrOut", hrOut);
+  if (hrOut && !S.hrOut && t - (S.hrBeepT || 0) > 8000){ S.hrBeepT = t; beep(); }
+  S.hrOut = hrOut;
 
 
   const dot = $("#dot"), st = $("#vStatus");
@@ -2411,6 +2426,31 @@ $("#ageInput").addEventListener("change", ev => {
 });
 updateHfUI();
 $("#hfInput").value = S.hfmax || "";
+
+// HR zone alarm chips (add-on, not a main mode)
+function updateHrzUI(){
+  document.querySelectorAll("[data-hrz]").forEach(b => {
+    const on = Number(b.dataset.hrz) === S.hrZone;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+document.querySelectorAll("[data-hrzs]").forEach(el => {
+  el.innerHTML = `<div class="chips">` +
+    [0, 1, 2, 3].map(z => `<button type="button" class="chip${z ? "" : " offChip"}" data-hrz="${z}" aria-pressed="false">${z ? "Zone " + z : "Off"}</button>`).join("") +
+    `</div>`;
+});
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-hrz]");
+  if (!b) return;
+  ensureAudio();
+  S.hrZone = Number(b.dataset.hrz);
+  S.hrOut = false;
+  try { localStorage.setItem(HRZ_KEY, String(S.hrZone)); } catch(e){}
+  updateHrzUI();
+  render();
+});
+updateHrzUI();
 
 // open / close the modes page over the values – without disconnecting
 function syncGate(){
