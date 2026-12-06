@@ -18,17 +18,14 @@ ganz unten das Diagramm.
 | **Schlagzahl (spm)** | Stroke Rate (Rohwert ÷ 2); darunter Meter pro Zug |
 | **Distanz** | Total Distance, mit Ziel als „x / Ziel“, Fortschrittsbalken, Restmeter und Prognose („ca. m:ss“) |
 | **Zeit** | Elapsed Time; darunter die aktive Zeit (Pausen über 4 s ohne Zug fallen raus) |
-| **Puls** | Heart Rate — nur mit Brustgurt. Farbe nach Zone: unter 120 grün, 120–150 gelb, darüber rot |
-| **Distanz-Ziel** | frei einstellbar (50 m Schritte, 50–5000 m, oder „Aus“); Signalton beim Erreichen |
-| Diagramm | Split (grün) und Schlagzahl (gelb) der letzten 3 min, Lücken bei Pausen |
+| **Puls** | Heart Rate — nur mit Brustgurt. Zonen: feste Grenzen 120/150, oder 70 %/85 % von Max-Puls (siehe *Pulszonen*) |
+| **Zeit** | Elapsed Time der Konsole, sonst App-Uhr ab dem ersten Zug; darunter die aktive Zeit (Pausen über 4 s ohne Zug fallen raus). Im Intervall oder Zeit-Ziel zeigt sie stattdessen Phase bzw. Restzeit |
+| **Distanz-Ziel** | siehe *Modi* |
+| Diagramm | Split (grün, oben = schneller) und Schlagzahl (gelb) der letzten 3 min, Lücken bei Pausen |
 
 Die Leistung (Watt) wird **nicht** mehr angezeigt: die Konsole rechnet sie nur aus dem Tempo
 und berücksichtigt den Widerstand nicht. Sie wird aber im Verlauf mitgespeichert.
 Der Widerstand wird nicht mehr angezeigt, weil die Konsole keinen verlässlichen Wert liefert.
-
-Technik: **Web Bluetooth** + Standard **FTMS** (`0x1826`), Characteristic **Rower Data `0x2AD1`**
-(fallback: *Indoor Bike Data* `0x2AD2`). Zusätzlich ist das Hersteller-Protokoll im Service
-`0xFFF0` (iConsole+) als Diagnose-Werkzeug eingebaut.
 
 Technik: **Web Bluetooth** + Standard **FTMS** (`0x1826`), Characteristic **Rower Data `0x2AD1`**
 (fallback: *Indoor Bike Data* `0x2AD2`). Zusätzlich ist das Hersteller-Protokoll im Service
@@ -64,8 +61,8 @@ Web Bluetooth braucht **HTTPS** (oder `localhost`). Drei Wege:
 
 ### 1. GitHub Pages (empfohlen, echtes HTTPS)
 
-Repo pushen, Pages auf den Branch stellen — fertig. Adresse dann
-`https://<user>.github.io/<repo>/`.
+Repo pushen, Pages auf den Branch stellen — fertig. Aktuelle Adresse:
+`https://calmarc.github.io/baltic-rower-live/`.
 
 ### 2. Lokal mit HTTPS
 
@@ -92,33 +89,63 @@ dann `http://localhost:8000` öffnen.
 ## Bedienung
 
 1. Konsole einschalten.
-2. Seite öffnen → optional **Distanz-Ziel** mit −/+ einstellen (halten = schneller;
-   Schnellwahl 100, 200, 400, 500, 1000, 2000 m). Die Auswahl bleibt gespeichert.
-3. **Verbinden** tippen. Ist die Konsole schon bekannt, verbindet die App direkt,
-   ohne Gerätedialog. Sonst erscheint die Auswahl einmalig (`ICONSOLE+…`).
-   Wenn die Konsole gerade nicht erreichbar ist, sucht die App im Hintergrund weiter.
-4. Losrudern. Beim Erreichen des Ziels ertönt ein Signalton und das Handy vibriert kurz.
-5. Ziel während der Fahrt: auf die Distanz-Kachel tippen.
-6. Zahnrad oben links: Diagnose, Vollbild, Verlauf, Signalton testen, trennen.
+2. Seite öffnen. Auf dem Startbildschirm stellst du den **Modus** ein (siehe unten), optional
+   **Max-Puls** oder **Alter** für die Pulszonen und einen **Ziel-Split** für den Pacer.
+3. **Verbinden** tippen. Ist die Konsole schon bekannt, verbindet die App direkt, ohne
+   Gerätedialog. Sonst erscheint die Auswahl einmalig (`ICONSOLE+…`). Ist die Konsole gerade
+   nicht erreichbar, sucht die App im Hintergrund weiter.
+4. Losrudern.
+5. **Modi umschalten, ohne zu trennen:** ☰ neben dem Zahnrad (oben links auf der Werteseite)
+   öffnet die Modi-Seite. „Zurück zu den Werten“ bringt dich zurück, „Verbindung trennen“
+   beendet die Verbindung.
+6. Zahnrad oben links: Diagnose, Vollbild, Verlauf, Signalton testen.
 
-- **Verlauf:** Jede Fahrt wird automatisch gespeichert (alle 2 s Split, Schlagzahl, Watt,
-  Puls, Distanz; die letzten 30 Fahrten). Im Verlauf siehst du Übersicht und Diagramm.
-  Die Daten liegen nur im Browser dieses Geräts.
+### Modi
+
+Distanz-Ziel, Zeit-Ziel und Intervall schließen sich gegenseitig aus. Der Pacer lässt sich mit
+jedem davon kombinieren.
+
+| Modus | Was passiert |
+|---|---|
+| **Distanz-Ziel** | 50–5000 m in 50-m-Schritten, oder „Aus“. Restmeter, Prognose („Ziel in ca. m:ss“), Fortschrittsbalken. Beim Erreichen: Signalton, und die Distanz-Kachel blinkt rot. |
+| **Zeit-Ziel** | 10, 20, 30 oder 60 min. Die Zeit-Kachel zeigt die Restzeit, Ticks bei 3-2-1, Signalton am Ende. |
+| **Intervall** | Voreinstellungen: Tabata 20/10 ×8, 30/30 ×10, 15/15 ×12, Sprint 10/50 ×6, 1/1 min ×8, 4/2 min ×4. Oder **Eigen**: Arbeit und Pause in Sekunden, Runden, Warm-up und Cool-down in Minuten. Vor dem ersten Intervall 10 s „Bereit“. Die letzte Pause entfällt, der Timer endet nach der letzten Arbeitsphase. Ticks bei 3-2-1 vor jedem Phasenwechsel, Signalton beim Wechsel. Der Countdown startet beim ersten Zug. |
+| **Pacer** | Ziel-Split eingeben (z. B. `2:00`). Der Split wird grün, wenn du schneller bist, sonst rot. Darunter steht der Abstand zum Ziel-Tempo, z. B. „+12 m voraus“. |
+| **500-m-Splits** | Automatisch bei jedem 500-m-Stück: kurzer Hinweis mit Split. Im Verlauf steht die Liste mit Split und Schlagzahl. |
+
+Die Intervall-Farben in der Zeit-Kachel: Arbeit rot, Pause blau, Bereit und Warm-up gelb.
+
+### Zeit-Reset
+
+Ein Tipp auf die Zeit-Kachel setzt Zeit, Distanz, Züge, Split, Ø-Split, Diagramme und das
+Intervall zurück. Das Distanz-Ziel bleibt eingestellt. Die bisherige Fahrt wird im Verlauf
+gespeichert. Ist sie kürzer als 60 s, wird sie verworfen.
+
+### Pulszonen
+
+Ohne Eingabe gelten feste Grenzen: unter 120 grün, 120–150 gelb, darüber rot. Mit **Max-Puls**
+(oder **Alter**, dann Max-Puls = 220 − Alter) liegen die Grenzen bei 70 % und 85 % von Max-Puls.
+Die Zonenzeiten stehen in der Zusammenfassung im Verlauf.
+
+### Verlauf
+
+- Jede Fahrt wird automatisch gespeichert: alle 2 s Split, Schlagzahl, Watt, Puls und Distanz,
+  die letzten 30 Fahrten.
+- Das Diagramm zeigt Min und Max jeder Linie am Rand und eine Zeitachse.
+- Zusammenfassung: Ø-Split, Ø-Watt, Ø-Puls, Zeit in den Pulszonen und die 500-m-Splits.
+- **Export:** **TCX** für Strava und Garmin Connect, **CSV** für Tabellen.
+- Die Daten liegen nur im Browser dieses Geräts.
+
+### Weiteres
+
 - **Nach Update suchen** (Diagnose): holt die aktuelle Version ohne Cache und fragt, ob sie
   geladen werden soll. Die Versionsnummer steht auf dem Startbildschirm (`v.xx`).
-- **Vorschau** (in der Diagnose) zeigt die Anzeige mit Fantasiewerten.
-- `?demo=1` in der URL macht dasselbe direkt.
+- **Vorschau** (in der Diagnose) und `?demo=1` in der URL zeigen die Anzeige mit Fantasiewerten.
+- Der Ton wird beim ersten Tippen entsperrt (Android verlangt eine Nutzer-Geste). Mit
+  **Piep testen** in der Diagnose prüfst du ihn.
 - Der Bildschirm bleibt via *Wake Lock* an (wenn der Browser es erlaubt).
 - **alle Geräte**: falls die Konsole nicht in der Liste auftaucht. **anderes Gerät**: Dialog
   erzwingen, auch wenn eine Konsole bekannt ist.
-
-### Distanz-Ziel & Signalton
-
-- Das Ziel wird nur in der App gesetzt; die Konsole muss **kein** Programm kennen.
-- Der Ton wird beim ersten Tippen entsperrt (Android verlangt eine Nutzer-Geste).
-  Mit **Piep testen** in der Diagnose prüfst du ihn.
-- Nach einem Reset der Distanz (neues Programm) ist das Ziel wieder scharf.
-- Das Ziel lässt sich auch während der Fahrt ändern: auf die Distanz-Kachel tippen.
 
 ### Vollbild
 
@@ -179,3 +206,4 @@ serve.py              lokaler HTTPS-Server mit selbstsigniertem Zertifikat
 - iOS bräuchte eine native App (Swift + CoreBluetooth).
 - Die Watt-Werte der Konsole sind eine Schätzung aus dem Tempo, keine Messung der Zugkraft.
 - Die Distanz beruht auf einem festen Umrechnungsfaktor der Konsole und ist nicht gegen eine Referenzstrecke geeicht.
+- TCX enthält Zeit, Distanz, Puls, Schlagzahl und Watt, aber keine GPS-Daten. Ein Import in Strava oder Garmin Connect ist noch nicht gegengeprüft.
