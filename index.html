@@ -79,6 +79,9 @@
     border-radius:999px;padding:7px 12px;font-size:clamp(11px,1.9vh,14px);font-weight:650;
     cursor:pointer;line-height:1}
   .chip.on{background:#0f2a25;border-color:#1f5a4d;color:#8ff5df}
+  .chip.offChip.on{background:#3a1418;border-color:#7f2a31;color:#fca5a5}
+  #spmHero.tgtOk .big{color:var(--ok)}
+  #spmHero.tgtOut .big{color:var(--bad)}
   .chip:active{transform:translateY(1px)}
 
   .bar{width:clamp(90px,22vw,220px);height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:3px;display:none}
@@ -345,6 +348,9 @@
           <section class="mSec main">
             <div class="ivBox" data-tgs></div>
           </section>
+          <section class="mSec main">
+            <div class="ivBox" data-spms></div>
+          </section>
         </div>
       </div>
       <div class="modeGroup">
@@ -466,7 +472,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.44";
+const BUILD       = "v.45";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Intervall-Presets: work/rest in Sekunden, rounds = Anzahl Runden
@@ -536,8 +542,10 @@ let ivTick = -1;               // letzter 3-2-1-Tick
 let tgTick = -1;               // letzter 3-2-1-Tick beim Zeit-Ziel
 // Zeit-Ziel (Minuten), Ziel-Split (Sekunden /500 m), eigenes Intervall
 const TG_KEY = "rower.timegoal.v1", PACE_KEY = "rower.pace.v1", IV_CUSTOM_KEY = "rower.ivcustom.v1";
+const SPM_KEY = "rower.spm.v1", SPM_PRESETS = [0, 18, 20, 22, 24, 26, 28];   // Schlagzahl-Ziel, 0 = aus
 const TG_PRESETS = [0, 10, 20, 30, 60];
 try { S.tgoal = (Number(localStorage.getItem(TG_KEY)) || 0) * 60; } catch(e){ S.tgoal = 0; }
+try { S.spmGoal = Number(localStorage.getItem(SPM_KEY)) || 0; } catch(e){ S.spmGoal = 0; }
 try { S.pace = Number(localStorage.getItem(PACE_KEY)) || 0; } catch(e){ S.pace = 0; }
 try { S.ivCustom = JSON.parse(localStorage.getItem(IV_CUSTOM_KEY)) || null; } catch(e){ S.ivCustom = null; }
 S.ivCustom = S.ivCustom || { work: 30, rest: 30, rounds: 5, warm: 0, cool: 0 };
@@ -632,7 +640,7 @@ function buildGoalBox(el){
       `</div>` : "") +
     `<div class="chips">` +
       GOAL_PRESETS.map(v =>
-        `<button type="button" class="chip" data-goal="${v}" aria-pressed="false">${v ? v + " m" : "Aus"}</button>`
+        `<button type="button" class="chip${v ? "" : " offChip"}" data-goal="${v}" aria-pressed="false">${v ? v + " m" : "Aus"}</button>`
       ).join("") +
     `</div>`;
 }
@@ -646,6 +654,7 @@ function setGoal(v){
     updateIvUI();
   }
   if (S.goal > 0 && S.tgoal) setTimeGoal(0);         // Distanz-Ziel schaltet das Zeit-Ziel ab
+  if (S.goal > 0 && S.spmGoal) setSpmGoal(0);        // … und das Schlagzahl-Ziel
   // Beim Umschalten mitten in der Fahrt nicht sofort lospiepen.
   S.goalReached = S.goal > 0 && S.distance >= S.goal;
   try { localStorage.setItem(GOAL_KEY, String(S.goal)); } catch(e){}
@@ -919,6 +928,12 @@ function render(){
   updateModeTag();
   setText("vSpm", fresh && S.spm ? String(Math.round(S.spm)) : "--");
   $("#spmHero").classList.toggle("dim", !fresh || !S.spm);
+  const spmIn = !!S.spmGoal && fresh && S.spm > 0;
+  const spmOut = spmIn && Math.abs(S.spm - S.spmGoal) > 2;
+  $("#spmHero").classList.toggle("tgtOk", spmIn && !spmOut);
+  $("#spmHero").classList.toggle("tgtOut", spmOut);
+  if (spmOut && !S.spmOut && t - (S.spmBeepT || 0) > 8000){ S.spmBeepT = t; beep(); }   // einmal beim Verlassen des Bands
+  S.spmOut = spmOut;
   setText("vStroke", S.strokes > 3 && S.distance > 10 ? `${(S.distance / S.strokes).toFixed(1)} m pro Zug` : "");
 
   // Split (Hauptwert)
@@ -2045,6 +2060,7 @@ function updateModeTag(){
   if (c.work) parts.push(S.ivKey === "custom" ? `Eigen ${c.work}/${c.rest} s ×${c.rounds}` : c.label);
   else if (S.goal) parts.push(`${S.goal} m`);
   else if (S.tgoal) parts.push(`${Math.round(S.tgoal / 60)} min`);
+  else if (S.spmGoal) parts.push(`Schlagzahl ${S.spmGoal}`);
   if (S.pace) parts.push(`Pace ${fmtSplit(S.pace)[0]}`);
   const txt = parts.join(" · ");
   if (txt === modeTagTxt) return;
@@ -2064,12 +2080,13 @@ function updateIvUI(){
 }
 document.querySelectorAll("[data-ivs]").forEach(el => {
   el.innerHTML = `<h3 class="mLbl">Intervall</h3><div class="chips">` +
-    IV_PRESETS.map(p => `<button type="button" class="chip" data-iv="${p.key}" aria-pressed="false">${p.label}</button>`).join("") +
+    IV_PRESETS.map(p => `<button type="button" class="chip${p.key === "off" ? " offChip" : ""}" data-iv="${p.key}" aria-pressed="false">${p.label}</button>`).join("") +
     `</div>`;
 });
 function setIv(key){
   if (key !== "off" && S.goal) setGoal(0);           // ein Intervall schaltet das Distanz-Ziel ab
   if (key !== "off" && S.tgoal) setTimeGoal(0);      // … und das Zeit-Ziel
+  if (key !== "off" && S.spmGoal) setSpmGoal(0);     // … und das Schlagzahl-Ziel
   S.ivKey = key;
   S.ivStart = 0; ivLast = -1; ivTick = -1;
   try { localStorage.setItem(IV_KEY, key); } catch(e){}
@@ -2116,7 +2133,7 @@ function ivState(t){
 function setTimeGoal(min){
   S.tgoal = (min || 0) * 60; S.tgReached = false; tgTick = -1;
   if (S.tgoal) S.gt0 = 0;                                // Countdown startet mit dem nächsten Zug
-  if (S.tgoal){ if (S.goal) setGoal(0); if (S.ivKey !== "off") setIv("off"); }
+  if (S.tgoal){ if (S.goal) setGoal(0); if (S.ivKey !== "off") setIv("off"); if (S.spmGoal) setSpmGoal(0); }
   try { localStorage.setItem(TG_KEY, String(min || 0)); } catch(e){}
   updateTgUI(); render();
 }
@@ -2129,7 +2146,7 @@ function updateTgUI(){
 }
 document.querySelectorAll("[data-tgs]").forEach(el => {
   el.innerHTML = `<h3 class="mLbl">Zeit-Ziel</h3><div class="chips">` +
-    TG_PRESETS.map(m => `<button type="button" class="chip" data-tg="${m}" aria-pressed="false">${m ? m + " min" : "Aus"}</button>`).join("") +
+    TG_PRESETS.map(m => `<button type="button" class="chip${m ? "" : " offChip"}" data-tg="${m}" aria-pressed="false">${m ? m + " min" : "Aus"}</button>`).join("") +
     `</div>`;
 });
 document.addEventListener("click", ev => {
@@ -2139,6 +2156,33 @@ document.addEventListener("click", ev => {
   setTimeGoal(Number(b.dataset.tg));
 });
 updateTgUI();
+
+// Schlagzahl-Ziel: Band ±2 spm um das Ziel, Anzeige grün/rot, Signalton beim Verlassen
+function setSpmGoal(v){
+  S.spmGoal = Number(v) || 0; S.spmOut = false;
+  if (S.spmGoal){ if (S.goal) setGoal(0); if (S.ivKey !== "off") setIv("off"); if (S.tgoal) setTimeGoal(0); }
+  try { localStorage.setItem(SPM_KEY, String(S.spmGoal)); } catch(e){}
+  updateSpmUI(); render();
+}
+function updateSpmUI(){
+  document.querySelectorAll("[data-spm]").forEach(b => {
+    const on = Number(b.dataset.spm) === S.spmGoal;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+document.querySelectorAll("[data-spms]").forEach(el => {
+  el.innerHTML = `<h3 class="mLbl">Schlagzahl-Ziel</h3><div class="chips">` +
+    SPM_PRESETS.map(v => `<button type="button" class="chip${v ? "" : " offChip"}" data-spm="${v}" aria-pressed="false">${v ? v + " spm" : "Aus"}</button>`).join("") +
+    `</div>`;
+});
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-spm]");
+  if (!b) return;
+  ensureAudio();
+  setSpmGoal(Number(b.dataset.spm));
+});
+updateSpmUI();
 
 // Eigenes Intervall: Arbeit/Pause/Runden/Warm-up/Cool-down speichern
 const clampN = (v, a, b) => Math.min(b, Math.max(a, Number(v) || 0));
