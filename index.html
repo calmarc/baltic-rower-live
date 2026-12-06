@@ -159,6 +159,12 @@
   #live.on ~ #gear{display:flex}
   /* Zahnrad oben links, damit es die Kurve nicht überdeckt */
   #gear{top:max(6px,env(safe-area-inset-top));bottom:auto;left:max(8px,env(safe-area-inset-left));right:auto}
+  /* Trennen-Knopf direkt neben dem Zahnrad */
+  #quitBtn{position:fixed;top:max(6px,env(safe-area-inset-top));left:calc(max(8px,env(safe-area-inset-left)) + 42px);
+    z-index:30;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);
+    background:rgba(13,21,30,.72);backdrop-filter:blur(8px);color:var(--muted);
+    display:none;align-items:center;justify-content:center;font-size:15px;cursor:pointer;opacity:.5}
+  #live.on ~ #quitBtn{display:flex}
 
   /* ---------- GATE ---------- */
   #gate{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;
@@ -272,6 +278,7 @@
 </div>
 
 <button id="gear" aria-label="Menü">⚙</button>
+<button id="quitBtn" aria-label="Trennen" title="Verbindung trennen">⏻</button>
 
 <div id="gate">
   <div class="brand">cardiostrong · Baltic Rower Pro</div>
@@ -373,7 +380,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.30";
+const BUILD       = "v.31";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Intervall-Presets: work/rest in Sekunden, rounds = Anzahl Runden
@@ -1915,6 +1922,12 @@ $("#diagBtn").addEventListener("click", openSheet);
 $("#demoBtn").addEventListener("click", () => { location.search = "?demo=1"; });
 $("#sheetClose").addEventListener("click", closeSheet);
 $("#gear").addEventListener("click", openSheet);
+$("#quitBtn").addEventListener("click", () => {
+  if (!confirm("Verbindung trennen?")) return;
+  autoOff = true; autoGen++;
+  if (autoAbort){ try { autoAbort.abort(); } catch(e){} }
+  cleanup(); onDisconnected(); setAutoMsg("");
+});
 $("#vendorPing").addEventListener("click", vendorPing);
 $("#vendorSub").addEventListener("click", vendorSubscribe);
 $("#actFull").addEventListener("click", goFullscreen);
