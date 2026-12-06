@@ -62,19 +62,7 @@
   .stat .lbl{font-size:clamp(9px,1.5vh,13px);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:600}
   .stat .val{font-size:clamp(18px,5.2vh,44px);font-weight:650;line-height:1;letter-spacing:-.01em;white-space:nowrap}
   .top .right{align-items:flex-end;text-align:right}
-  /* Distance goal (stepper) */
-  .stepper{display:flex;align-items:center;gap:12px;justify-content:center}
-  .stepBtn{appearance:none;width:clamp(52px,9vh,68px);height:clamp(52px,9vh,68px);border-radius:16px;
-    border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:clamp(26px,4.5vh,36px);
-    font-weight:600;line-height:1;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-  .stepBtn:active{background:#16222f;transform:translateY(1px)}
-  .stepVal{min-width:6.5ch;text-align:center;font-size:clamp(30px,6vh,52px);font-weight:750;letter-spacing:-.02em;
-    color:#8ff5df;white-space:nowrap}
-  .goalPick{display:flex;flex-direction:column;align-items:center;gap:7px}
-  .goalPick .lbl{font-size:clamp(9px,1.4vh,11px);letter-spacing:.16em;text-transform:uppercase;
-    color:var(--dim);font-weight:650}
   .chips{display:flex;flex-wrap:wrap;gap:6px}
-  .goalPick .chips{justify-content:center}
   .chip{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--muted);
     border-radius:999px;padding:7px 12px;font-size:clamp(11px,1.9vh,14px);font-weight:650;
     cursor:pointer;line-height:1}
@@ -135,8 +123,10 @@
   #splitHero .frac{opacity:.9;font-size:clamp(22px,6.5vh,46px);font-weight:750}   /* tenths readable, fits the column */
   .hero.dim .big,.hero.dim .frac{color:var(--dim);opacity:.5}
   #vGhost:empty{display:none}
-  .hero.ghAhead .big,.hero.ghAhead #vGhost{color:var(--ok)}
-  .hero.ghBehind .big,.hero.ghBehind #vGhost{color:var(--bad)}
+  #vGhostBig{margin-left:.22em}
+  #vGhostBig:empty{display:none}
+  .hero.ghAhead #vGhostBig,.hero.ghAhead #vGhost{color:var(--ok)}
+  .hero.ghBehind #vGhostBig,.hero.ghBehind #vGhost{color:var(--bad)}
   #distHero .big{color:var(--fg);font-size:clamp(40px,min(15vh,10vw),96px)}
   #distHero .frac{font-size:clamp(20px,6vh,44px)}
   .hero .unit{color:var(--muted)}
@@ -262,8 +252,6 @@
     .chartWrap{height:clamp(40px,14vh,70px)}
     .gateIn{gap:1.1vh}
     .gateScroll{padding-top:8px;padding-bottom:8px}
-    .goalPick{gap:4px}
-    .stepBtn{width:48px;height:48px}
   }
 </style>
 </head>
@@ -303,7 +291,7 @@
 
   <div class="hero" id="distHero" role="button" tabindex="0" title="Tap: open modes">
     <div class="cap" id="vDistCap">Distance</div>
-    <div class="num"><span class="big" id="vDistBig">0</span><span class="frac" id="vDistFrac"></span></div>
+    <div class="num"><span class="big" id="vDistBig">0</span><span class="frac" id="vDistFrac"></span><span class="big" id="vGhostBig"></span></div>
     <div class="sub" id="vDistSub"></div>
     <div class="sub" id="vGhost"></div>
     <span class="bar" id="goalBar"><i id="goalFill"></i></span>
@@ -539,7 +527,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.55";
+const BUILD       = "v.56";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Interval presets: work/rest in seconds, rounds = number of rounds
@@ -705,25 +693,14 @@ function updateGoalUI(){
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
-  document.querySelectorAll("[data-goalval]").forEach(el => {
-    el.textContent = S.goal ? `${S.goal} m` : "Off";
-  });
 }
 
-// Build the stepper controls (quick-pick chips + −/+)
+// Quick-pick chips of the distance goal (modes page)
 function buildGoalBox(el){
-  const stepper = el.dataset.goals !== "chips";            // only buttons in the modes window
-  el.innerHTML =
-    (stepper ?
-      `<div class="stepper">` +
-        `<button type="button" class="stepBtn" data-step="-1" aria-label="shorter">−</button>` +
-        `<b class="stepVal" data-goalval></b>` +
-        `<button type="button" class="stepBtn" data-step="1" aria-label="longer">+</button>` +
-      `</div>` : "") +
-    `<div class="chips">` +
-      GOAL_PRESETS.map(v =>
-        `<button type="button" class="chip${v ? "" : " offChip"}" data-goal="${v}" aria-pressed="false">${v ? v + " m" : "Off"}</button>`
-      ).join("") +
+  el.innerHTML = `<div class="chips">` +
+    GOAL_PRESETS.map(v =>
+      `<button type="button" class="chip${v ? "" : " offChip"}" data-goal="${v}" aria-pressed="false">${v ? v + " m" : "Off"}</button>`
+    ).join("") +
     `</div>`;
 }
 
@@ -754,13 +731,6 @@ function applyMode(kind, value){
 }
 function setGoal(v){ applyMode("goal", v); }
 
-// −/+ by one step; at 50 m → off, at off → 50 m
-function stepGoal(dir){
-  const g = S.goal;
-  const next = dir < 0 ? (g <= GOAL_MIN ? 0 : g - GOAL_STEP)
-                       : (g === 0 ? GOAL_MIN : Math.min(GOAL_MAX, g + GOAL_STEP));
-  setGoal(next);
-}
 
 function checkGoal(){
   if (!S.goal || S.goalReached) return;
@@ -1118,9 +1088,8 @@ function render(){
   const gdR = gd === null ? 0 : Math.round(gd);
   distHero.classList.toggle("ghAhead", gdR > 0);
   distHero.classList.toggle("ghBehind", gdR < 0);
-  setText("vGhost", gd === null ? ""
-    : S.elapsed <= 0 ? `Ghost ${fmtNum(S.ghost.dist)} m`
-    : gdR >= 0 ? `+${fmtNum(gdR)} m ahead` : `−${fmtNum(-gdR)} m behind`);
+  setText("vGhost", gd === null ? "" : `vs ghost ${fmtNum(S.ghost.dist)} m`);
+  setText("vGhostBig", gd === null || S.elapsed <= 0 ? "" : gdR >= 0 ? `+${fmtNum(gdR)}` : `−${fmtNum(-gdR)}`);
 
   // Tiles
   // HR zones: below the zone-2 limit green, up to the zone-3 limit yellow, above that red
@@ -2310,7 +2279,8 @@ function updateGhostUI(){
   const el = document.querySelector("[data-ghosts]");
   if (el){
     const { out, best } = ghostPicks();
-    const key = out.map(s => s.id).join(",");
+    const cur = !!(sess && sess.pts.length >= 2);      // ride still running: not listed until saved
+    const key = out.map(s => s.id).join(",") + (cur ? "|cur" : "");
     if (el.dataset.key !== key){
       el.dataset.key = key;
       el.innerHTML = `<h3 class="mLbl">Ghost · race an earlier ride</h3><div class="chips">` +
@@ -2319,7 +2289,8 @@ function updateGhostUI(){
           const tag = s === best ? "Best" : fmtSessDate(s.id);
           return `<button type="button" class="chip" data-ghost="${s.id}" aria-pressed="false">${tag} · ${fmtNum(s.dist)} m</button>`;
         }).join("") +
-        `</div>` + (out.length ? "" : `<p class="kv">No earlier rides yet.</p>`);
+        `</div>` + (out.length ? "" : `<p class="kv">No earlier rides yet.</p>`) +
+        (cur ? `<p class="kv">The ride in progress is not listed. Tap the time tile to save it.</p>` : "");
     }
   }
   document.querySelectorAll("[data-ghost]").forEach(b => {
@@ -2438,7 +2409,7 @@ function checkLaps(){
   toast(`${mark * 500} m · ${a}${b} /500 m`);
 }
 
-// Distance goal: build the stepper (start screen + goal window)
+// Distance goal: build the quick-pick chips (modes page)
 document.querySelectorAll("[data-goals]").forEach(buildGoalBox);
 updateGoalUI();
 
@@ -2450,22 +2421,6 @@ document.addEventListener("click", ev => {
   setGoal(Number(c.dataset.goal));
 });
 
-// −/+ : hold to count faster
-let stepT = 0, stepI = 0;
-const stopStep = () => { clearTimeout(stepT); clearInterval(stepI); };
-document.addEventListener("pointerdown", ev => {
-  const b = ev.target.closest("[data-step]");
-  if (!b) return;
-  ensureAudio();
-  const dir = Number(b.dataset.step);
-  stopStep();
-  stepGoal(dir);
-  stepT = setTimeout(() => { stepI = setInterval(() => stepGoal(dir), 90); }, 380);
-});
-document.addEventListener("pointerup", stopStep);
-document.addEventListener("pointercancel", stopStep);
-
-// goal window: tap the distance tile
 
 // unlock sound on the first touch
 document.addEventListener("pointerdown", ensureAudio, { passive: true });
