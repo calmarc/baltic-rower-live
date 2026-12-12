@@ -578,7 +578,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.62";
+const BUILD       = "v.63";
 const MAX_LEVEL   = 6;   // official number of resistance levels
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
@@ -1876,6 +1876,29 @@ function onVendor(ev){
     if (start > 0) vendorBuf = vendorBuf.slice(start);
     if (vendorBuf.length < 20) break;             // wait for the rest
 
+    // Seen with id 01 e7: 23-byte frame, last byte = sum of the others & 0xff.
+    // Where the resistance level sits in it is NOT known yet → only logged, no level taken.
+    if (vendorBuf.length >= 23){
+      const f23 = vendorBuf.slice(0, 23);
+      if ((f23.slice(0, 22).reduce((a, b) => a + b, 0) & 0xff) === f23[22]){
+        if (!S.vendor.gotB2) logLine("Vendor: first b2 frame received (23 bytes, checksum ok)");
+        S.vendor.gotB2 = true;
+        const prev = S.vendor.lastFrame;
+        if (prev && prev.length === 23 && S.vendor.diffs < 60){
+          const ch = [];
+          for (let i = 6; i < 22; i++)          // [4],[5] are counters (time); skip
+            if (f23[i] !== prev[i]) ch.push(`[${i}] ${prev[i]}→${f23[i]}`);
+          if (ch.length){ S.vendor.diffs++; logLine(`b2 change: ${ch.join(" ")}`); }
+        }
+        S.vendor.lastFrame = f23;
+        const vo23 = $("#vendorOut");
+        if (vo23 && $("#sheet").classList.contains("on"))
+          vo23.textContent = `last b2 frame (23 bytes):\n${hex(f23)}`;
+        vendorBuf = vendorBuf.slice(23);
+        continue;
+      }
+    }
+
     // log changes in the frame (helps find the resistance byte)
     const fr = vendorBuf.slice(0, 21);
     if (S.vendor.lastFrame){
@@ -1955,22 +1978,22 @@ function vendorStart(){
     if (!S.vendor) return;
     await vendorWrite(VENDOR_HELLO);       await sleep(300);
     if (!S.vendor) return;
-    await vendorWrite(VENDOR_PING);        await sleep(300);
-    if (!S.vendor) return;
-    await vendorWrite(VENDOR_MAX);         await sleep(300);
-    if (!S.vendor) return;
-    await vendorWrite(VENDOR_START);       await sleep(300);
-    if (!S.vendor) return;
     // Probe: does the console want id 01 e7 instead of 01 01? Read with each id
-    // and see whether a b2 frame comes back, BEFORE setting the level.
-    await vendorWrite(vendorPkt(0xa2, ID_DEFAULT), "read, id 01 01"); await sleep(800);
+    // and see whether a b2 frame comes back. Then do ping/max/start with that id.
+    await vendorWrite(vendorPkt(0xa2, ID_DEFAULT), "probe read, id 01 01"); await sleep(800);
     if (!S.vendor) return;
     if (!S.vendor.gotB2){
-      await vendorWrite(vendorPkt(0xa2, ID_E7), "read, id 01 e7");   await sleep(800);
+      await vendorWrite(vendorPkt(0xa2, ID_E7), "probe read, id 01 e7");   await sleep(800);
       if (!S.vendor) return;
       if (S.vendor.gotB2){ S.vendor.id = ID_E7; logLine("Vendor: b2 only came with id 01 e7 → using it"); }
       else logLine("Vendor: no b2 with either id");
     }
+    await vendorWrite(vendorPkt(0xa0, vId()), "ping");        await sleep(300);
+    if (!S.vendor) return;
+    await vendorWrite(vendorPkt(0xa1, vId()), "max");         await sleep(300);
+    if (!S.vendor) return;
+    await vendorWrite(vendorPkt(0xa5, vId(), 0x02), "start"); await sleep(300);
+    if (!S.vendor) return;
     const wanted = vendorWantedLevel();
     if (wanted > 0){
       if (S.vendor.gotB2) await vendorSetLevel(wanted);
