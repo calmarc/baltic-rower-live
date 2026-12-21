@@ -204,9 +204,8 @@ Response: f0  b0..b6  01 01  [data…]
 ```
 
 `f0 a0 01 01 92` = ping. Response `b2` contains time, speed, RPM, distance, kcal,
-heart rate, **watts** and the resistance level. The app reads the level from the `f0 b2` message
-(byte 18 minus 1) and polls it continuously, but no longer shows it, because the value
-is not reliable. Diagnostics also has a ping button and a notify subscription.
+heart rate, **watts** and the resistance level. The app does not use the level: the value
+is not reliable, so it is neither shown nor set. Diagnostics has a ping button and a notify subscription.
 
 ## Files
 
