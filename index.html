@@ -566,7 +566,7 @@ const CHAR_STATUS = 0x2ada;
 const VENDOR      = 0xfff0;
 const HR_SERVICE  = 0x180d;
 const HR_CHAR     = 0x2a37;
-const BUILD       = "v.65";
+const BUILD       = "v.66";
 const GOAL_KEY    = "rower.goal.v1";
 const IV_KEY      = "rower.interval.v1";
 // Interval presets: work/rest in seconds, rounds = number of rounds
@@ -597,7 +597,7 @@ const S = {
   cp:null, feat:null, vendorChars:[],
   t0:0, useConsoleClock:false,
   elapsed:0, distance:0, speed:0, split:0, spm:0, strokes:0,
-  watts:null, hr:null, kcal:null,
+  watts:null, hr:null, kcal:null, gStartEl:null,
   goal:0, goalReached:false,
   vendor:null,
   lastFrame:0, lastSample:0, lastLog:0,
@@ -888,6 +888,7 @@ function applyMetrics(m){
   }
   if (S.lastStrokeAt && t - S.lastStrokeAt > 3000) S.spm = 0;
   if (!S.gt0 && S.spm > 0.25) S.gt0 = t;                 // training clock starts with the first stroke
+  if (S.gStartEl == null && S.spm > 0.25) S.gStartEl = S.elapsed;   // ghost clock starts with the first stroke
   if (m.strokes != null){
     S.rawStrokes = m.strokes;
     if (m.strokes < (S.strokeOff || 0)) S.strokeOff = 0;
@@ -1121,12 +1122,14 @@ function render(){
   }
   // Ghost: distance against the earlier ride at the same time. Green = ahead, red = behind.
   // the ghost's stretch starts at its t0 and ends at t1; it stays at the end afterwards
-  const gd = S.ghost ? S.distance - (Modes.ghostAt(S.ghost.pts, Math.min(S.ghost.t0 + S.elapsed, S.ghost.t1)) - S.ghost.d0) : null;
+  // ghost time = time since the first stroke (not the console clock, which may already run before the start)
+  const ghEl = S.gStartEl == null ? 0 : Math.max(0, S.elapsed - S.gStartEl);
+  const gd = S.ghost ? S.distance - (Modes.ghostAt(S.ghost.pts, Math.min(S.ghost.t0 + ghEl, S.ghost.t1)) - S.ghost.d0) : null;
   const gdR = gd === null ? 0 : Math.round(gd);
   distHero.classList.toggle("ghAhead", gdR > 0);
   distHero.classList.toggle("ghBehind", gdR < 0);
   setText("vGhost", gd === null ? "" : `vs ${S.ghost.label}`);
-  setText("vGhostBig", gd === null || S.elapsed <= 0 ? "" : gdR >= 0 ? `+${fmtNum(gdR)}` : `−${fmtNum(-gdR)}`);
+  setText("vGhostBig", gd === null || ghEl <= 0 ? "" : gdR >= 0 ? `+${fmtNum(gdR)}` : `−${fmtNum(-gdR)}`);
 
   // Tiles
   // HR zones: below the zone-2 limit green, up to the zone-3 limit yellow, above that red
@@ -1697,7 +1700,7 @@ function resetSession(){
   S.prevFrame = 0;
   S.lastStrokeAt = 0;
   S.lastSample = 0;
-  S.elapsed = 0;
+  S.elapsed = 0; S.gStartEl = null;
   S.ivStart = 0; ivLast = -1; ivTick = -1;
   S.lapMark = 0; S.lapT = 0; S.lapD = 0;
   S.consoleEl = S.timeOff = 0;
@@ -1733,7 +1736,7 @@ function resetTrip(){
   S.timeOff = S.consoleEl || 0;
   S.strokeOff = S.rawStrokes || 0;
   S.distOff = S.rawDist || 0;
-  S.elapsed = 0; S.t0 = 0; S.gt0 = 0;
+  S.elapsed = 0; S.t0 = 0; S.gt0 = 0; S.gStartEl = null;
   S.ivStart = 0; ivLast = -1; ivTick = -1;
   S.tgReached = false; tgTick = -1;
   S.lapMark = 0; S.lapT = 0; S.lapD = 0;
@@ -2712,6 +2715,7 @@ if (new URLSearchParams(location.search).has("demo")){
   $("#live").classList.add("on");
   S.connected = true;
   S.t0 = now();
+  S.gStartEl = 0;
   let dist = 0;
 
   setInterval(() => {
